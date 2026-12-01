@@ -1,0 +1,1746 @@
+{
+  "meta": {
+    "name": "standard",
+    "version": "1.0.0",
+    "description": "Standard sync scenario pack ported from CalendarSync kit"
+  },
+  "scenarios": [
+    {
+      "id": "W01",
+      "round": "wrike",
+      "group": "wrike",
+      "title": "Rename a task",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "renameTask",
+          "task": "T001",
+          "title": "Coffrage dalle - modifié W"
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "renameTask",
+          "task": "T001",
+          "title": "Coffrage dalle - modifié W"
+        }
+      ],
+      "expected": "1 task difference: name",
+      "watchFor": "Only the name flagged",
+      "observe": "Only the name flagged",
+      "suggestedAction": "Appliquer version Wrike",
+      "destructive": false
+    },
+    {
+      "id": "W02",
+      "round": "wrike",
+      "group": "wrike",
+      "title": "Shift a task's dates (+2 days)",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "shiftTaskDates",
+          "task": "T051",
+          "startDays": 2,
+          "dueDays": 2
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "shiftTaskDates",
+          "task": "T051",
+          "startDays": 2,
+          "dueDays": 2
+        }
+      ],
+      "expected": "1 task difference: start and finish",
+      "watchFor": "Date-only compare; weekend handling",
+      "observe": "Date-only compare; weekend handling",
+      "suggestedAction": "Appliquer version Wrike",
+      "destructive": false
+    },
+    {
+      "id": "W03",
+      "round": "wrike",
+      "group": "wrike",
+      "title": "Extend a task (due +3 days)",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "shiftTaskDates",
+          "task": "T038",
+          "startDays": 0,
+          "dueDays": 3
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "shiftTaskDates",
+          "task": "T038",
+          "startDays": 0,
+          "dueDays": 3
+        }
+      ],
+      "expected": "1 task difference: finish only",
+      "watchFor": "Start not flagged",
+      "observe": "Start not flagged",
+      "suggestedAction": "Appliquer version Wrike",
+      "destructive": false
+    },
+    {
+      "id": "W04",
+      "round": "wrike",
+      "group": "wrike",
+      "title": "Status Not started -> In progress",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "setStatus",
+          "task": "T050",
+          "status": "inProgress"
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "setStatus",
+          "task": "T050",
+          "status": "inProgress"
+        }
+      ],
+      "expected": "1 task difference: status",
+      "watchFor": "P6 needs an actual start: what does the app send?",
+      "observe": "P6 needs an actual start: what does the app send?",
+      "suggestedAction": "Appliquer version Wrike",
+      "destructive": false
+    },
+    {
+      "id": "W05",
+      "round": "wrike",
+      "group": "wrike",
+      "title": "Status Not started -> Completed",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "setStatus",
+          "task": "T054",
+          "status": "completed"
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "setStatus",
+          "task": "T054",
+          "status": "completed"
+        }
+      ],
+      "expected": "1 task difference: status (and percent?)",
+      "watchFor": "30 % + Completed",
+      "observe": "30 % + Completed",
+      "suggestedAction": "Appliquer version Wrike",
+      "destructive": false
+    },
+    {
+      "id": "W06",
+      "round": "wrike",
+      "group": "wrike",
+      "title": "Set entrepreneur",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "setEntrepreneur",
+          "task": "T058",
+          "value": "ENT-TEST-002"
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "setEntrepreneur",
+          "task": "T058",
+          "value": "ENT-TEST-002"
+        }
+      ],
+      "expected": "1 task difference: entrepreneur (UDF Text 1)",
+      "watchFor": "Is entrepreneur compared?",
+      "observe": "Is entrepreneur compared?",
+      "suggestedAction": "Appliquer version Wrike",
+      "destructive": false
+    },
+    {
+      "id": "W07",
+      "round": "wrike",
+      "group": "wrike",
+      "title": "Create a task (empty folder)",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "createTask",
+          "ref": "NEW_W07",
+          "folder": "F05",
+          "title": "Nouvelle tâche Wrike",
+          "startDays": 15,
+          "dueDays": 17
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "createTask",
+          "ref": "NEW_W07",
+          "folder": "F05",
+          "title": "Nouvelle tâche Wrike",
+          "startDays": 15,
+          "dueDays": 17
+        }
+      ],
+      "expected": "1 Wrike-only task",
+      "watchFor": "Conserver / Retirer offered",
+      "observe": "Conserver / Retirer offered",
+      "suggestedAction": "Conserver",
+      "destructive": false
+    },
+    {
+      "id": "W08",
+      "round": "wrike",
+      "group": "wrike",
+      "title": "Delete a task",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "deleteTask",
+          "task": "T013"
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "deleteTask",
+          "task": "T013"
+        }
+      ],
+      "expected": "1 P6-only activity",
+      "watchFor": "Delete in P6 or recreate in Wrike?",
+      "observe": "Delete in P6 or recreate in Wrike?",
+      "suggestedAction": "Retirer – confirm wording",
+      "destructive": true
+    },
+    {
+      "id": "W09",
+      "round": "wrike",
+      "group": "wrike",
+      "title": "Move a task to another folder",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "moveTask",
+          "task": "T003",
+          "toFolder": "F01a"
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "moveTask",
+          "task": "T003",
+          "toFolder": "F01a"
+        }
+      ],
+      "expected": "1 task difference: parent",
+      "watchFor": "Move vs delete + create",
+      "observe": "Move vs delete + create",
+      "suggestedAction": "Appliquer version Wrike",
+      "destructive": false
+    },
+    {
+      "id": "W10",
+      "round": "wrike",
+      "group": "wrike",
+      "title": "Rename a folder (slash)",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "renameFolder",
+          "folder": "F04a",
+          "title": "Pav B / Niveau 02 - renommé"
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "renameFolder",
+          "folder": "F04a",
+          "title": "Pav B / Niveau 02 - renommé"
+        }
+      ],
+      "expected": "1 folder difference: name",
+      "watchFor": "'/' conversion (R22)",
+      "observe": "'/' conversion (R22)",
+      "suggestedAction": "Appliquer version Wrike",
+      "destructive": false
+    },
+    {
+      "id": "W11",
+      "round": "wrike",
+      "group": "wrike",
+      "title": "Move a folder (Ventilation) under another parent",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "moveFolder",
+          "folder": "F02a",
+          "toFolder": "F03"
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "moveFolder",
+          "folder": "F02a",
+          "toFolder": "F03"
+        }
+      ],
+      "expected": "1 folder difference: parent",
+      "watchFor": "WBS code conflict (R4); Primavera version moves it back (R5)",
+      "observe": "WBS code conflict (R4); Primavera version moves it back (R5)",
+      "suggestedAction": "Primavera first, then Wrike",
+      "destructive": false
+    },
+    {
+      "id": "W12",
+      "round": "wrike",
+      "group": "wrike",
+      "title": "Create a folder with a task",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "createFolder",
+          "ref": "NEW_W12F",
+          "parent": "F01",
+          "title": "Niveau 03"
+        },
+        {
+          "side": "wrike",
+          "op": "createTask",
+          "ref": "NEW_W12T",
+          "folder": "NEW_W12F",
+          "title": "Tâche du niveau 03",
+          "startDays": 20,
+          "dueDays": 22
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "createFolder",
+          "ref": "NEW_W12F",
+          "parent": "F01",
+          "title": "Niveau 03"
+        },
+        {
+          "side": "wrike",
+          "op": "createTask",
+          "ref": "NEW_W12T",
+          "folder": "NEW_W12F",
+          "title": "Tâche du niveau 03",
+          "startDays": 20,
+          "dueDays": 22
+        }
+      ],
+      "expected": "1 Wrike-only folder + 1 task",
+      "watchFor": "WBS created before activity",
+      "observe": "WBS created before activity",
+      "suggestedAction": "Conserver both",
+      "destructive": false
+    },
+    {
+      "id": "W13",
+      "round": "wrike",
+      "group": "wrike",
+      "title": "Delete a folder with its task",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "deleteFolder",
+          "folder": "F04h"
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "deleteFolder",
+          "folder": "F04h"
+        }
+      ],
+      "expected": "1 P6-only WBS + activity (T026)",
+      "watchFor": "Proposed together?",
+      "observe": "Proposed together?",
+      "suggestedAction": "Retirer",
+      "destructive": true
+    },
+    {
+      "id": "W14",
+      "round": "wrike",
+      "group": "wrike",
+      "title": "Add a dependency",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "addDependency",
+          "pred": "T090",
+          "succ": "T091",
+          "type": "FinishToStart"
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "addDependency",
+          "pred": "T090",
+          "succ": "T091",
+          "type": "FinishToStart"
+        }
+      ],
+      "expected": "1 Wrike-only relation",
+      "watchFor": "",
+      "observe": "",
+      "suggestedAction": "Conserver",
+      "destructive": false
+    },
+    {
+      "id": "W15",
+      "round": "wrike",
+      "group": "wrike",
+      "title": "Delete a dependency",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "deleteDependency",
+          "pred": "T060",
+          "succ": "T061"
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "deleteDependency",
+          "pred": "T060",
+          "succ": "T061"
+        }
+      ],
+      "expected": "1 P6-only relationship",
+      "watchFor": "",
+      "observe": "",
+      "suggestedAction": "Retirer",
+      "destructive": true
+    },
+    {
+      "id": "W16",
+      "round": "wrike",
+      "group": "wrike",
+      "title": "Change a dependency type (SS -> FS)",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "changeDependencyType",
+          "pred": "T060",
+          "succ": "T063",
+          "type": "FinishToStart"
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "changeDependencyType",
+          "pred": "T060",
+          "succ": "T063",
+          "type": "FinishToStart"
+        }
+      ],
+      "expected": "1 relation difference: type",
+      "watchFor": "Change vs delete + add",
+      "observe": "Change vs delete + add",
+      "suggestedAction": "Appliquer version Wrike",
+      "destructive": false
+    },
+    {
+      "id": "W17",
+      "round": "wrike",
+      "group": "wrike",
+      "title": "Turn a task into a subtask",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "makeSubtask",
+          "task": "T084",
+          "parent": "T080"
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "makeSubtask",
+          "task": "T084",
+          "parent": "T080"
+        }
+      ],
+      "expected": "Depends on subtask handling (R23)",
+      "watchFor": "Activity disappears, moves or unchanged?",
+      "observe": "Activity disappears, moves or unchanged?",
+      "suggestedAction": "Observe only",
+      "destructive": false
+    },
+    {
+      "id": "W18",
+      "round": "wrike",
+      "group": "wrike",
+      "title": "Milestone -> planned task",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "setTaskDates",
+          "task": "T033",
+          "dates": {
+            "type": "Planned",
+            "startOffset": 10,
+            "dueOffset": 12
+          }
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "setTaskDates",
+          "task": "T033",
+          "dates": {
+            "type": "Planned",
+            "startOffset": 10,
+            "dueOffset": 12
+          }
+        }
+      ],
+      "expected": "1 task difference: type + dates",
+      "watchFor": "Milestone mapping",
+      "observe": "Milestone mapping",
+      "suggestedAction": "Appliquer version Wrike",
+      "destructive": false
+    },
+    {
+      "id": "W19",
+      "round": "wrike",
+      "group": "wrike",
+      "title": "Move a task onto a Saturday",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "setTaskDates",
+          "task": "T037",
+          "dates": {
+            "type": "Planned",
+            "startOffset": 5,
+            "dueOffset": 5,
+            "workOnWeekends": true
+          }
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "setTaskDates",
+          "task": "T037",
+          "dates": {
+            "type": "Planned",
+            "startOffset": 5,
+            "dueOffset": 5,
+            "workOnWeekends": true
+          }
+        }
+      ],
+      "expected": "1 task difference: dates",
+      "watchFor": "P6 calendar (R20)",
+      "observe": "P6 calendar (R20)",
+      "suggestedAction": "Appliquer version Wrike",
+      "destructive": false
+    },
+    {
+      "id": "W20",
+      "round": "wrike",
+      "group": "wrike",
+      "title": "Case-only rename",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "renameTask",
+          "task": "T024",
+          "title": "Pose Gypse"
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "renameTask",
+          "task": "T024",
+          "title": "Pose Gypse"
+        }
+      ],
+      "expected": "1 task difference: name",
+      "watchFor": "Case-only change detected?",
+      "observe": "Case-only change detected?",
+      "suggestedAction": "Appliquer version Wrike",
+      "destructive": false
+    },
+    {
+      "id": "W21",
+      "round": "wrike",
+      "group": "wrike",
+      "title": "Trailing space added",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "renameTask",
+          "task": "T002",
+          "title": "Bétonnage dalle "
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "renameTask",
+          "task": "T002",
+          "title": "Bétonnage dalle "
+        }
+      ],
+      "expected": "Probably no difference (normalization)",
+      "watchFor": "",
+      "observe": "",
+      "suggestedAction": "Observe only",
+      "destructive": false
+    },
+    {
+      "id": "W22",
+      "round": "wrike",
+      "group": "wrike",
+      "title": "Second parent folder on a task",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "addTaskParent",
+          "task": "T101",
+          "folder": "F06"
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "addTaskParent",
+          "task": "T101",
+          "folder": "F06"
+        }
+      ],
+      "expected": "No change or a parent difference",
+      "watchFor": "Which parent is the WBS?",
+      "observe": "Which parent is the WBS?",
+      "suggestedAction": "Observe only",
+      "destructive": false
+    },
+    {
+      "id": "P01",
+      "round": "p6",
+      "group": "p6",
+      "title": "Rename an activity",
+      "operations": [
+        {
+          "side": "p6",
+          "op": "renameActivity",
+          "task": "T012",
+          "name": "Essai chauffage - modifié P6"
+        }
+      ],
+      "ops": [
+        {
+          "side": "p6",
+          "op": "renameActivity",
+          "task": "T012",
+          "name": "Essai chauffage - modifié P6"
+        }
+      ],
+      "expected": "1 task difference: name",
+      "watchFor": "",
+      "observe": "",
+      "suggestedAction": "Appliquer version Primavera",
+      "destructive": false
+    },
+    {
+      "id": "P02",
+      "round": "p6",
+      "group": "p6",
+      "title": "Shift planned dates (+5 days, holidays)",
+      "operations": [
+        {
+          "side": "p6",
+          "op": "shiftActivityDates",
+          "task": "T032",
+          "days": 5
+        }
+      ],
+      "ops": [
+        {
+          "side": "p6",
+          "op": "shiftActivityDates",
+          "task": "T032",
+          "days": 5
+        }
+      ],
+      "expected": "1 task difference: dates",
+      "watchFor": "May need F9 in P6",
+      "observe": "May need F9 in P6",
+      "suggestedAction": "Appliquer version Primavera",
+      "destructive": false
+    },
+    {
+      "id": "P03",
+      "round": "p6",
+      "group": "p6",
+      "title": "Status -> In progress",
+      "operations": [
+        {
+          "side": "p6",
+          "op": "setActivityStatus",
+          "task": "T057",
+          "status": "In Progress"
+        }
+      ],
+      "ops": [
+        {
+          "side": "p6",
+          "op": "setActivityStatus",
+          "task": "T057",
+          "status": "In Progress"
+        }
+      ],
+      "expected": "1 task difference: status",
+      "watchFor": "",
+      "observe": "",
+      "suggestedAction": "Appliquer version Primavera",
+      "destructive": false
+    },
+    {
+      "id": "P04",
+      "round": "p6",
+      "group": "p6",
+      "title": "Status -> Completed",
+      "operations": [
+        {
+          "side": "p6",
+          "op": "setActivityStatus",
+          "task": "T031",
+          "status": "Completed"
+        }
+      ],
+      "ops": [
+        {
+          "side": "p6",
+          "op": "setActivityStatus",
+          "task": "T031",
+          "status": "Completed"
+        }
+      ],
+      "expected": "1 task difference: status + percent",
+      "watchFor": "",
+      "observe": "",
+      "suggestedAction": "Appliquer version Primavera",
+      "destructive": false
+    },
+    {
+      "id": "P05",
+      "round": "p6",
+      "group": "p6",
+      "title": "Percent 80 -> 100",
+      "operations": [
+        {
+          "side": "p6",
+          "op": "setPercent",
+          "task": "T053",
+          "value": 100
+        }
+      ],
+      "ops": [
+        {
+          "side": "p6",
+          "op": "setPercent",
+          "task": "T053",
+          "value": 100
+        }
+      ],
+      "expected": "1 task difference: percent (if synced)",
+      "watchFor": "Percent compared at all?",
+      "observe": "Percent compared at all?",
+      "suggestedAction": "Appliquer version Primavera",
+      "destructive": false
+    },
+    {
+      "id": "P06",
+      "round": "p6",
+      "group": "p6",
+      "title": "Create an activity",
+      "operations": [
+        {
+          "side": "p6",
+          "op": "createActivity",
+          "ref": "NEW_P06",
+          "folder": "F05",
+          "name": "Nouvelle activité P6",
+          "startDays": 16,
+          "dueDays": 18
+        }
+      ],
+      "ops": [
+        {
+          "side": "p6",
+          "op": "createActivity",
+          "ref": "NEW_P06",
+          "folder": "F05",
+          "name": "Nouvelle activité P6",
+          "startDays": 16,
+          "dueDays": 18
+        }
+      ],
+      "expected": "1 P6-only activity",
+      "watchFor": "Conserver -> Wrike task in 05 - Vide",
+      "observe": "Conserver -> Wrike task in 05 - Vide",
+      "suggestedAction": "Conserver",
+      "destructive": false
+    },
+    {
+      "id": "P07",
+      "round": "p6",
+      "group": "p6",
+      "title": "Delete an activity (emoji)",
+      "operations": [
+        {
+          "side": "p6",
+          "op": "deleteActivity",
+          "task": "T022"
+        }
+      ],
+      "ops": [
+        {
+          "side": "p6",
+          "op": "deleteActivity",
+          "task": "T022"
+        }
+      ],
+      "expected": "1 Wrike-only task",
+      "watchFor": "",
+      "observe": "",
+      "suggestedAction": "Retirer – confirm wording",
+      "destructive": true
+    },
+    {
+      "id": "P08",
+      "round": "p6",
+      "group": "p6",
+      "title": "Move an activity to another WBS",
+      "operations": [
+        {
+          "side": "p6",
+          "op": "moveActivity",
+          "task": "T004",
+          "toFolder": "F01a"
+        }
+      ],
+      "ops": [
+        {
+          "side": "p6",
+          "op": "moveActivity",
+          "task": "T004",
+          "toFolder": "F01a"
+        }
+      ],
+      "expected": "1 task difference: parent",
+      "watchFor": "",
+      "observe": "",
+      "suggestedAction": "Appliquer version Primavera",
+      "destructive": false
+    },
+    {
+      "id": "P09",
+      "round": "p6",
+      "group": "p6",
+      "title": "Rename a WBS",
+      "operations": [
+        {
+          "side": "p6",
+          "op": "renameWbs",
+          "folder": "F06",
+          "name": "06 - Dates et calendrier (P6)"
+        }
+      ],
+      "ops": [
+        {
+          "side": "p6",
+          "op": "renameWbs",
+          "folder": "F06",
+          "name": "06 - Dates et calendrier (P6)"
+        }
+      ],
+      "expected": "1 folder difference: name",
+      "watchFor": "",
+      "observe": "",
+      "suggestedAction": "Appliquer version Primavera",
+      "destructive": false
+    },
+    {
+      "id": "P10",
+      "round": "p6",
+      "group": "p6",
+      "title": "Move a WBS under another parent",
+      "operations": [
+        {
+          "side": "p6",
+          "op": "moveWbs",
+          "folder": "F03a",
+          "toFolder": "F02"
+        }
+      ],
+      "ops": [
+        {
+          "side": "p6",
+          "op": "moveWbs",
+          "folder": "F03a",
+          "toFolder": "F02"
+        }
+      ],
+      "expected": "1 folder difference: parent",
+      "watchFor": "3 'Ventilation' under 02 (R11)",
+      "observe": "3 'Ventilation' under 02 (R11)",
+      "suggestedAction": "Appliquer version Primavera",
+      "destructive": false
+    },
+    {
+      "id": "P11",
+      "round": "p6",
+      "group": "p6",
+      "title": "Change a WBS code",
+      "operations": [
+        {
+          "side": "p6",
+          "op": "setWbsCode",
+          "folder": "F02c",
+          "code": "9"
+        }
+      ],
+      "ops": [
+        {
+          "side": "p6",
+          "op": "setWbsCode",
+          "folder": "F02c",
+          "code": "9"
+        }
+      ],
+      "expected": "Probably no difference (code not in Wrike)",
+      "watchFor": "Is the code compared?",
+      "observe": "Is the code compared?",
+      "suggestedAction": "Observe only",
+      "destructive": false
+    },
+    {
+      "id": "P12",
+      "round": "p6",
+      "group": "p6",
+      "title": "Delete a WBS (with its activity)",
+      "operations": [
+        {
+          "side": "p6",
+          "op": "deleteWbs",
+          "folder": "F04g"
+        }
+      ],
+      "ops": [
+        {
+          "side": "p6",
+          "op": "deleteWbs",
+          "folder": "F04g"
+        }
+      ],
+      "expected": "1 Wrike-only folder + task (T025)",
+      "watchFor": "What P6 does with the activities",
+      "observe": "What P6 does with the activities",
+      "suggestedAction": "Retirer",
+      "destructive": true
+    },
+    {
+      "id": "P13",
+      "round": "p6",
+      "group": "p6",
+      "title": "Create a relationship",
+      "operations": [
+        {
+          "side": "p6",
+          "op": "createRelationship",
+          "pred": "T036",
+          "succ": "T034",
+          "type": "Finish to Start",
+          "lagHours": 0
+        }
+      ],
+      "ops": [
+        {
+          "side": "p6",
+          "op": "createRelationship",
+          "pred": "T036",
+          "succ": "T034",
+          "type": "Finish to Start",
+          "lagHours": 0
+        }
+      ],
+      "expected": "1 P6-only relation",
+      "watchFor": "Relation to a milestone",
+      "observe": "Relation to a milestone",
+      "suggestedAction": "Conserver",
+      "destructive": false
+    },
+    {
+      "id": "P14",
+      "round": "p6",
+      "group": "p6",
+      "title": "Delete a relationship",
+      "operations": [
+        {
+          "side": "p6",
+          "op": "deleteRelationship",
+          "pred": "T061",
+          "succ": "T062"
+        }
+      ],
+      "ops": [
+        {
+          "side": "p6",
+          "op": "deleteRelationship",
+          "pred": "T061",
+          "succ": "T062"
+        }
+      ],
+      "expected": "1 Wrike-only relation",
+      "watchFor": "",
+      "observe": "",
+      "suggestedAction": "Retirer",
+      "destructive": true
+    },
+    {
+      "id": "P15",
+      "round": "p6",
+      "group": "p6",
+      "title": "Change a lag (16 h)",
+      "operations": [
+        {
+          "side": "p6",
+          "op": "setRelationshipLag",
+          "pred": "T062",
+          "succ": "T066",
+          "lagHours": 16
+        }
+      ],
+      "ops": [
+        {
+          "side": "p6",
+          "op": "setRelationshipLag",
+          "pred": "T062",
+          "succ": "T066",
+          "lagHours": 16
+        }
+      ],
+      "expected": "1 relation difference: lag",
+      "watchFor": "Hours -> Wrike units",
+      "observe": "Hours -> Wrike units",
+      "suggestedAction": "Appliquer version Primavera",
+      "destructive": false
+    },
+    {
+      "id": "P16",
+      "round": "p6",
+      "group": "p6",
+      "title": "Change a relationship type (FF -> SS)",
+      "operations": [
+        {
+          "side": "p6",
+          "op": "changeRelationshipType",
+          "pred": "T061",
+          "succ": "T064",
+          "type": "Start to Start"
+        }
+      ],
+      "ops": [
+        {
+          "side": "p6",
+          "op": "changeRelationshipType",
+          "pred": "T061",
+          "succ": "T064",
+          "type": "Start to Start"
+        }
+      ],
+      "expected": "1 relation difference: type",
+      "watchFor": "",
+      "observe": "",
+      "suggestedAction": "Appliquer version Primavera",
+      "destructive": false
+    },
+    {
+      "id": "P17",
+      "round": "p6",
+      "group": "p6",
+      "title": "Set entrepreneur (UDF Text 1)",
+      "operations": [
+        {
+          "side": "p6",
+          "op": "setEntrepreneur",
+          "task": "T023",
+          "value": "ENT-P6-001"
+        }
+      ],
+      "ops": [
+        {
+          "side": "p6",
+          "op": "setEntrepreneur",
+          "task": "T023",
+          "value": "ENT-P6-001"
+        }
+      ],
+      "expected": "1 task difference: entrepreneur",
+      "watchFor": "Needs p6.entrepreneurUdfTypeId",
+      "observe": "Needs p6.entrepreneurUdfTypeId",
+      "suggestedAction": "Appliquer version Primavera",
+      "destructive": false
+    },
+    {
+      "id": "P18",
+      "round": "p6",
+      "group": "p6",
+      "title": "Change an activity type (Task -> Start Milestone)",
+      "operations": [
+        {
+          "side": "p6",
+          "op": "setActivityType",
+          "task": "T037",
+          "type": "Start Milestone"
+        }
+      ],
+      "ops": [
+        {
+          "side": "p6",
+          "op": "setActivityType",
+          "task": "T037",
+          "type": "Start Milestone"
+        }
+      ],
+      "expected": "1 task difference: type/dates",
+      "watchFor": "Milestone mapping P6 -> Wrike",
+      "observe": "Milestone mapping P6 -> Wrike",
+      "suggestedAction": "Appliquer version Primavera",
+      "destructive": false
+    },
+    {
+      "id": "B01",
+      "round": "both",
+      "group": "both",
+      "title": "Same rename on both sides",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "renameTask",
+          "task": "T070",
+          "title": "Dep cross-dossier - identique"
+        },
+        {
+          "side": "p6",
+          "op": "renameActivity",
+          "task": "T070",
+          "name": "Dep cross-dossier - identique"
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "renameTask",
+          "task": "T070",
+          "title": "Dep cross-dossier - identique"
+        },
+        {
+          "side": "p6",
+          "op": "renameActivity",
+          "task": "T070",
+          "name": "Dep cross-dossier - identique"
+        }
+      ],
+      "expected": "NO difference",
+      "watchFor": "",
+      "observe": "",
+      "suggestedAction": "—",
+      "destructive": false
+    },
+    {
+      "id": "B02",
+      "round": "both",
+      "group": "both",
+      "title": "Different renames",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "renameTask",
+          "task": "T071",
+          "title": "Dep sur tâche terminée - W"
+        },
+        {
+          "side": "p6",
+          "op": "renameActivity",
+          "task": "T071",
+          "name": "Dep sur tâche terminée - P6"
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "renameTask",
+          "task": "T071",
+          "title": "Dep sur tâche terminée - W"
+        },
+        {
+          "side": "p6",
+          "op": "renameActivity",
+          "task": "T071",
+          "name": "Dep sur tâche terminée - P6"
+        }
+      ],
+      "expected": "1 difference with both versions",
+      "watchFor": "Conflict shown? Pre-selection?",
+      "observe": "Conflict shown? Pre-selection?",
+      "suggestedAction": "Choose one",
+      "destructive": false
+    },
+    {
+      "id": "B03",
+      "round": "both",
+      "group": "both",
+      "title": "Different fields, same task",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "renameTask",
+          "task": "T065",
+          "title": "Dep F (SF) - W"
+        },
+        {
+          "side": "p6",
+          "op": "shiftActivityDates",
+          "task": "T065",
+          "days": 3
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "renameTask",
+          "task": "T065",
+          "title": "Dep F (SF) - W"
+        },
+        {
+          "side": "p6",
+          "op": "shiftActivityDates",
+          "task": "T065",
+          "days": 3
+        }
+      ],
+      "expected": "1 task difference",
+      "watchFor": "Can the user mix (W name + P6 dates)?",
+      "observe": "Can the user mix (W name + P6 dates)?",
+      "suggestedAction": "Observe",
+      "destructive": false
+    },
+    {
+      "id": "B04",
+      "round": "both",
+      "group": "both",
+      "title": "Dates changed differently",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "shiftTaskDates",
+          "task": "T067",
+          "startDays": 1,
+          "dueDays": 1
+        },
+        {
+          "side": "p6",
+          "op": "shiftActivityDates",
+          "task": "T067",
+          "days": 3
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "shiftTaskDates",
+          "task": "T067",
+          "startDays": 1,
+          "dueDays": 1
+        },
+        {
+          "side": "p6",
+          "op": "shiftActivityDates",
+          "task": "T067",
+          "days": 3
+        }
+      ],
+      "expected": "1 task difference: dates",
+      "watchFor": "Any last-modified logic?",
+      "observe": "Any last-modified logic?",
+      "suggestedAction": "Choose one",
+      "destructive": false
+    },
+    {
+      "id": "B05",
+      "round": "both",
+      "group": "both",
+      "title": "Status conflict",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "setStatus",
+          "task": "T030",
+          "status": "completed"
+        },
+        {
+          "side": "p6",
+          "op": "setActivityStatus",
+          "task": "T030",
+          "status": "In Progress"
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "setStatus",
+          "task": "T030",
+          "status": "completed"
+        },
+        {
+          "side": "p6",
+          "op": "setActivityStatus",
+          "task": "T030",
+          "status": "In Progress"
+        }
+      ],
+      "expected": "1 task difference: status",
+      "watchFor": "§1.5.5 target workflow",
+      "observe": "§1.5.5 target workflow",
+      "suggestedAction": "Choose one",
+      "destructive": false
+    },
+    {
+      "id": "B06",
+      "round": "both",
+      "group": "both",
+      "title": "Deleted in Wrike, renamed in P6",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "deleteTask",
+          "task": "T020"
+        },
+        {
+          "side": "p6",
+          "op": "renameActivity",
+          "task": "T020",
+          "name": "Vérification éclairage - modifié P6"
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "deleteTask",
+          "task": "T020"
+        },
+        {
+          "side": "p6",
+          "op": "renameActivity",
+          "task": "T020",
+          "name": "Vérification éclairage - modifié P6"
+        }
+      ],
+      "expected": "1 P6-only activity",
+      "watchFor": "P6 change lost?",
+      "observe": "P6 change lost?",
+      "suggestedAction": "Observe",
+      "destructive": true
+    },
+    {
+      "id": "B07",
+      "round": "both",
+      "group": "both",
+      "title": "Renamed in Wrike, deleted in P6",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "renameTask",
+          "task": "T021",
+          "title": "Titre long - modifié W"
+        },
+        {
+          "side": "p6",
+          "op": "deleteActivity",
+          "task": "T021"
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "renameTask",
+          "task": "T021",
+          "title": "Titre long - modifié W"
+        },
+        {
+          "side": "p6",
+          "op": "deleteActivity",
+          "task": "T021"
+        }
+      ],
+      "expected": "1 Wrike-only task",
+      "watchFor": "Wrike change lost?",
+      "observe": "Wrike change lost?",
+      "suggestedAction": "Observe",
+      "destructive": true
+    },
+    {
+      "id": "B08",
+      "round": "both",
+      "group": "both",
+      "title": "Deleted on both sides",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "deleteTask",
+          "task": "T040"
+        },
+        {
+          "side": "p6",
+          "op": "deleteActivity",
+          "task": "T040"
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "deleteTask",
+          "task": "T040"
+        },
+        {
+          "side": "p6",
+          "op": "deleteActivity",
+          "task": "T040"
+        }
+      ],
+      "expected": "NO difference",
+      "watchFor": "Leftover links?",
+      "observe": "Leftover links?",
+      "suggestedAction": "—",
+      "destructive": true
+    },
+    {
+      "id": "B09",
+      "round": "both",
+      "group": "both",
+      "title": "Folder moved in Wrike, WBS renamed in P6",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "moveFolder",
+          "folder": "F02b",
+          "toFolder": "F03"
+        },
+        {
+          "side": "p6",
+          "op": "renameWbs",
+          "folder": "F02b",
+          "name": "Ventilation 2 - P6"
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "moveFolder",
+          "folder": "F02b",
+          "toFolder": "F03"
+        },
+        {
+          "side": "p6",
+          "op": "renameWbs",
+          "folder": "F02b",
+          "name": "Ventilation 2 - P6"
+        }
+      ],
+      "expected": "1 folder difference: parent + name",
+      "watchFor": "",
+      "observe": "",
+      "suggestedAction": "Observe",
+      "destructive": false
+    },
+    {
+      "id": "B10",
+      "round": "both",
+      "group": "both",
+      "title": "Folder renamed differently",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "renameFolder",
+          "folder": "F07",
+          "title": "07 - Statuts W"
+        },
+        {
+          "side": "p6",
+          "op": "renameWbs",
+          "folder": "F07",
+          "name": "07 - Statuts P6"
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "renameFolder",
+          "folder": "F07",
+          "title": "07 - Statuts W"
+        },
+        {
+          "side": "p6",
+          "op": "renameWbs",
+          "folder": "F07",
+          "name": "07 - Statuts P6"
+        }
+      ],
+      "expected": "1 folder difference: name",
+      "watchFor": "",
+      "observe": "",
+      "suggestedAction": "Choose one",
+      "destructive": false
+    },
+    {
+      "id": "B11",
+      "round": "both",
+      "group": "both",
+      "title": "Same new item on both sides",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "createTask",
+          "ref": "NEW_B11W",
+          "folder": "F01b1",
+          "title": "Doublon créé des deux côtés",
+          "startDays": 25,
+          "dueDays": 26
+        },
+        {
+          "side": "p6",
+          "op": "createActivity",
+          "ref": "NEW_B11P",
+          "folder": "F01b1",
+          "name": "Doublon créé des deux côtés",
+          "startDays": 25,
+          "dueDays": 26
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "createTask",
+          "ref": "NEW_B11W",
+          "folder": "F01b1",
+          "title": "Doublon créé des deux côtés",
+          "startDays": 25,
+          "dueDays": 26
+        },
+        {
+          "side": "p6",
+          "op": "createActivity",
+          "ref": "NEW_B11P",
+          "folder": "F01b1",
+          "name": "Doublon créé des deux côtés",
+          "startDays": 25,
+          "dueDays": 26
+        }
+      ],
+      "expected": "1 Wrike-only + 1 P6-only",
+      "watchFor": "Auto-link by name (R6)? Don't Conserver both",
+      "observe": "Auto-link by name (R6)? Don't Conserver both",
+      "suggestedAction": "Observe",
+      "destructive": false
+    },
+    {
+      "id": "B12",
+      "round": "both",
+      "group": "both",
+      "title": "Dependency deleted in Wrike, lag changed in P6",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "deleteDependency",
+          "pred": "T001",
+          "succ": "T002"
+        },
+        {
+          "side": "p6",
+          "op": "setRelationshipLag",
+          "pred": "T001",
+          "succ": "T002",
+          "lagHours": 8
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "deleteDependency",
+          "pred": "T001",
+          "succ": "T002"
+        },
+        {
+          "side": "p6",
+          "op": "setRelationshipLag",
+          "pred": "T001",
+          "succ": "T002",
+          "lagHours": 8
+        }
+      ],
+      "expected": "1 P6-only relation",
+      "watchFor": "",
+      "observe": "",
+      "suggestedAction": "Observe",
+      "destructive": true
+    },
+    {
+      "id": "B13",
+      "round": "both",
+      "group": "both",
+      "title": "Same dependency added with different types",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "addDependency",
+          "pred": "T003",
+          "succ": "T004",
+          "type": "FinishToStart"
+        },
+        {
+          "side": "p6",
+          "op": "createRelationship",
+          "pred": "T003",
+          "succ": "T004",
+          "type": "Start to Start",
+          "lagHours": 0
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "addDependency",
+          "pred": "T003",
+          "succ": "T004",
+          "type": "FinishToStart"
+        },
+        {
+          "side": "p6",
+          "op": "createRelationship",
+          "pred": "T003",
+          "succ": "T004",
+          "type": "Start to Start",
+          "lagHours": 0
+        }
+      ],
+      "expected": "1 relation difference or 2 one-sided",
+      "watchFor": "Relation matching",
+      "observe": "Relation matching",
+      "suggestedAction": "Choose one",
+      "destructive": false
+    },
+    {
+      "id": "B14",
+      "round": "both",
+      "group": "both",
+      "title": "Task moved to different folders",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "moveTask",
+          "task": "T100",
+          "toFolder": "F06"
+        },
+        {
+          "side": "p6",
+          "op": "moveActivity",
+          "task": "T100",
+          "toFolder": "F07"
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "moveTask",
+          "task": "T100",
+          "toFolder": "F06"
+        },
+        {
+          "side": "p6",
+          "op": "moveActivity",
+          "task": "T100",
+          "toFolder": "F07"
+        }
+      ],
+      "expected": "1 task difference: parent",
+      "watchFor": "",
+      "observe": "",
+      "suggestedAction": "Choose one",
+      "destructive": false
+    },
+    {
+      "id": "B15",
+      "round": "both",
+      "group": "both",
+      "title": "Reopened in Wrike, percent lowered in P6",
+      "operations": [
+        {
+          "side": "wrike",
+          "op": "setStatus",
+          "task": "T052",
+          "status": "inProgress"
+        },
+        {
+          "side": "p6",
+          "op": "setPercent",
+          "task": "T052",
+          "value": 90
+        }
+      ],
+      "ops": [
+        {
+          "side": "wrike",
+          "op": "setStatus",
+          "task": "T052",
+          "status": "inProgress"
+        },
+        {
+          "side": "p6",
+          "op": "setPercent",
+          "task": "T052",
+          "value": 90
+        }
+      ],
+      "expected": "1 task difference: status/percent",
+      "watchFor": "",
+      "observe": "",
+      "suggestedAction": "Observe",
+      "destructive": false
+    }
+  ]
+}

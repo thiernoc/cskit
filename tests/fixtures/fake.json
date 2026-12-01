@@ -1,0 +1,42 @@
+{
+  "name": "fake",
+  "wrike": {
+    "api": "https://mock.wrike.com/api/v4",
+    "itemTypeTitle": "Mock Item Type",
+    "itemTypeIds": ["MOCK_ITEM_TYPE_01"],
+    "fieldIds": {
+      "primaveraObjectId": "CF_MOCK_OID",
+      "primaveraActivityId": "CF_MOCK_AID",
+      "entrepreneur": "CF_MOCK_ENT",
+      "avancement": "CF_MOCK_PCT"
+    },
+    "statusIds": {
+      "notStarted": "ST_MOCK_NOT_STARTED",
+      "inProgress": "ST_MOCK_IN_PROGRESS",
+      "completed": "ST_MOCK_COMPLETED"
+    }
+  },
+  "p6": {
+    "api": "https://mock.p6.oraclecloud.com/mocktenant/test/p6ws/restapi",
+    "database": "MockDatabase",
+    "epsId": "EPS_MOCK",
+    "epsToSync": ["EPS_MOCK"],
+    "udf": {
+      "activity": "WrikeID",
+      "wbs": "WrikeID",
+      "project": "WrikeID",
+      "entrepreneur": "Text 1"
+    },
+    "entrepreneurUdfTypeId": "999",
+    "percentCompleteType": "Physical",
+    "authMode": "authToken"
+  },
+  "app": {
+    "url": "https://localhost:7015"
+  },
+  "limits": {
+    "wrikeWritesPerSecond": 5,
+    "p6BatchSize": 200
+  },
+  "protected": false
+}

@@ -1,0 +1,60 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CsKitScenarioPack",
+  "type": "object",
+  "required": ["meta", "scenarios"],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": ["version"],
+      "properties": {
+        "version": { "type": ["string", "integer"] },
+        "name": { "type": "string" },
+        "note": { "type": "string" },
+        "description": { "type": "string" }
+      }
+    },
+    "scenarios": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title"],
+        "properties": {
+          "id": { "type": "string" },
+          "round": { "type": "string" },
+          "group": { "type": "string" },
+          "title": { "type": "string" },
+          "expected": { "type": "string" },
+          "watchFor": { "type": "string" },
+          "observe": { "type": "string" },
+          "suggestedAction": { "type": "string" },
+          "destructive": { "type": "boolean" },
+          "operations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["side", "op"],
+              "properties": {
+                "side": { "type": "string", "enum": ["wrike", "p6", "both"] },
+                "op": { "type": "string" }
+              },
+              "additionalProperties": true
+            }
+          },
+          "ops": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["side", "op"],
+              "properties": {
+                "side": { "type": "string", "enum": ["wrike", "p6", "both"] },
+                "op": { "type": "string" }
+              },
+              "additionalProperties": true
+            }
+          }
+        }
+      }
+    }
+  }
+}

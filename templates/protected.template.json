@@ -1,0 +1,20 @@
+{
+  "_comment": "Rules that flag an environment as protected. Any match requires typed confirmation to write.",
+  "rules": [
+    {
+      "description": "Example: block databases containing 'prod' or 'production'",
+      "type": "database",
+      "pattern": "(?i)prod|production"
+    },
+    {
+      "description": "Example: block production API hostnames",
+      "type": "url",
+      "pattern": "(?i)prod\\.example\\.com|production\\.p6"
+    },
+    {
+      "description": "Example: protected Wrike space permalinks",
+      "type": "wrikeHost",
+      "pattern": "(?i)company-prod\\.wrike\\.com"
+    }
+  ]
+}

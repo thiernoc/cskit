@@ -1,0 +1,86 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CsKitDataset",
+  "type": "object",
+  "required": ["meta", "folders", "tasks"],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": ["name", "version", "baseDate"],
+      "properties": {
+        "name": { "type": "string" },
+        "version": { "type": ["string", "integer"] },
+        "baseDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "notes": { "type": "string" },
+        "description": { "type": "string" }
+      }
+    },
+    "folders": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key"],
+        "properties": {
+          "key": { "type": "string" },
+          "parent": { "type": ["string", "null"] },
+          "title": { "type": "string" },
+          "name": { "type": "string" },
+          "code": { "type": "string" },
+          "useCases": { "type": "string" }
+        }
+      }
+    },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key"],
+        "properties": {
+          "key": { "type": "string" },
+          "folder": { "type": "string" },
+          "wbs": { "type": "string" },
+          "title": { "type": "string" },
+          "name": { "type": "string" },
+          "id": { "type": "string" },
+          "p6Id": { "type": "string" },
+          "status": { "type": "string" },
+          "type": { "type": "string" },
+          "percent": { "type": "number" },
+          "entrepreneur": { "type": ["string", "null"] },
+          "superTask": { "type": ["string", "null"] },
+          "actualStartOffset": { "type": "integer" },
+          "actualFinishOffset": { "type": "integer" },
+          "p6Only": { "type": "boolean" },
+          "dates": {
+            "type": "object",
+            "properties": {
+              "type": { "type": "string" },
+              "startOffset": { "type": "integer" },
+              "dueOffset": { "type": "integer" },
+              "finishOffset": { "type": "integer" },
+              "durationDays": { "type": "number" },
+              "durationHours": { "type": "number" },
+              "workOnWeekends": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "predecessor": { "type": "string" },
+          "pred": { "type": "string" },
+          "successor": { "type": "string" },
+          "succ": { "type": "string" },
+          "relationType": { "type": "string" },
+          "type": { "type": "string" },
+          "lagHours": { "type": "number" },
+          "useCases": { "type": "string" }
+        }
+      }
+    }
+  }
+}

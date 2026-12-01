@@ -1,0 +1,25 @@
+{
+  "candidates": [
+    {
+      "itemKey": "T001",
+      "title": "Coffrage dalle - modifié W",
+      "field": "title",
+      "type": "task",
+      "side": "Wrike"
+    },
+    {
+      "itemKey": "T051",
+      "title": "Activité T051",
+      "field": "dates",
+      "type": "task",
+      "side": "Wrike"
+    },
+    {
+      "itemKey": "UNEXPECTED_ITEM_999",
+      "title": "Unexpected item from app",
+      "field": "status",
+      "type": "task",
+      "side": "Primavera"
+    }
+  ]
+}

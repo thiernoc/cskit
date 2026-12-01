@@ -1,0 +1,1461 @@
+{
+  "meta": {
+    "name": "standard",
+    "version": "1.0.0",
+    "baseDate": "2026-11-30",
+    "description": "Standard test dataset combining Wrike and P6 seeds"
+  },
+  "folders": [
+    {
+      "key": "F01",
+      "parent": null,
+      "title": "01 - Structure",
+      "name": "01 - Structure",
+      "code": "1",
+      "useCases": "Base hierarchy"
+    },
+    {
+      "key": "F01a",
+      "parent": "F01",
+      "title": "Niveau 01",
+      "name": "Niveau 01",
+      "code": "1",
+      "useCases": "Depth 2"
+    },
+    {
+      "key": "F01b",
+      "parent": "F01",
+      "title": "Niveau 02",
+      "name": "Niveau 02",
+      "code": "2",
+      "useCases": "Depth 2"
+    },
+    {
+      "key": "F01b1",
+      "parent": "F01b",
+      "title": "Zone A",
+      "name": "Zone A",
+      "code": "1",
+      "useCases": "Depth 3"
+    },
+    {
+      "key": "F01b1x",
+      "parent": "F01b1",
+      "title": "Sous-zone A1",
+      "name": "Sous-zone A1",
+      "code": "1",
+      "useCases": "Depth 4 (deepest)"
+    },
+    {
+      "key": "F02",
+      "parent": null,
+      "title": "02 - Mécanique",
+      "name": "02 - Mécanique",
+      "code": "2",
+      "useCases": "Accents in folder name"
+    },
+    {
+      "key": "F02a",
+      "parent": "F02",
+      "title": "Ventilation",
+      "name": "Ventilation",
+      "code": "1",
+      "useCases": "R11: duplicate folder name, same parent (1/2)"
+    },
+    {
+      "key": "F02b",
+      "parent": "F02",
+      "title": "Ventilation",
+      "name": "Ventilation",
+      "code": "2",
+      "useCases": "R11: duplicate folder name, same parent (2/2)"
+    },
+    {
+      "key": "F02c",
+      "parent": "F02",
+      "title": "Chauffage",
+      "name": "Chauffage",
+      "code": "3",
+      "useCases": "R4: sibling for WBS code conflict tests"
+    },
+    {
+      "key": "F03",
+      "parent": null,
+      "title": "03 - Électricité",
+      "name": "03 - Électricité",
+      "code": "3",
+      "useCases": ""
+    },
+    {
+      "key": "F03a",
+      "parent": "F03",
+      "title": "Ventilation",
+      "name": "Ventilation",
+      "code": "1",
+      "useCases": "Same name, different parent"
+    },
+    {
+      "key": "F04",
+      "parent": null,
+      "title": "04 - Noms spéciaux",
+      "name": "04 - Noms spéciaux",
+      "code": "4",
+      "useCases": "R22: name conversion"
+    },
+    {
+      "key": "F04a",
+      "parent": "F04",
+      "title": "Pav B / Niveau 02",
+      "name": "Pav B / Niveau 02",
+      "code": "1",
+      "useCases": "Slash in name"
+    },
+    {
+      "key": "F04b",
+      "parent": "F04",
+      "title": "Essais  fonctionnels (TE-R15)",
+      "name": "Essais  fonctionnels (TE-R15)",
+      "code": "2",
+      "useCases": "Double space + parentheses"
+    },
+    {
+      "key": "F04d",
+      "parent": "F04",
+      "title": "Électricité – Éclairage « extérieur » & contrôles",
+      "name": "Électricité – Éclairage « extérieur » & contrôles",
+      "code": "3",
+      "useCases": "Accents, en dash, French quotes, ampersand"
+    },
+    {
+      "key": "F04e",
+      "parent": "F04",
+      "title": "Nom de dossier très long pour vérifier la troncature côté Primavera WBS Name lors de la synchronisation des données de test 0123456789",
+      "name": "Nom de dossier très long pour vérifier la troncature côté Primavera WBS Name lors de la synchronisat",
+      "code": "4",
+      "useCases": "Long name (> 100 chars; P6 WBS name limit)"
+    },
+    {
+      "key": "F04f",
+      "parent": "F04",
+      "title": "MAJUSCULE",
+      "name": "MAJUSCULE",
+      "code": "5",
+      "useCases": "R12: case-only folder names (1/2)"
+    },
+    {
+      "key": "F04g",
+      "parent": "F04",
+      "title": "majuscule",
+      "name": "majuscule",
+      "code": "6",
+      "useCases": "R12: case-only folder names (2/2)"
+    },
+    {
+      "key": "F04h",
+      "parent": "F04",
+      "title": "  Espaces autour  ",
+      "name": "  Espaces autour  ",
+      "code": "7",
+      "useCases": "Leading/trailing spaces (normalization)"
+    },
+    {
+      "key": "F05",
+      "parent": null,
+      "title": "05 - Vide",
+      "name": "05 - Vide",
+      "code": "5",
+      "useCases": "Empty folder (WBS without activities)"
+    },
+    {
+      "key": "F06",
+      "parent": null,
+      "title": "06 - Dates et calendrier",
+      "name": "06 - Dates et calendrier",
+      "code": "6",
+      "useCases": "R20/R22: dates, weekends, holidays, milestones"
+    },
+    {
+      "key": "F07",
+      "parent": null,
+      "title": "07 - Statuts et avancement",
+      "name": "07 - Statuts et avancement",
+      "code": "7",
+      "useCases": "R22: status/percent mapping, entrepreneur"
+    },
+    {
+      "key": "F08",
+      "parent": null,
+      "title": "08 - Dépendances",
+      "name": "08 - Dépendances",
+      "code": "8",
+      "useCases": "Relations: all types, lag, chains, cross-folder"
+    },
+    {
+      "key": "F09",
+      "parent": null,
+      "title": "09 - Sous-tâches",
+      "name": "09 - Sous-tâches",
+      "code": "9",
+      "useCases": "R23: subtasks"
+    },
+    {
+      "key": "F10",
+      "parent": null,
+      "title": "10 - Multi-parents",
+      "name": "10 - Multi-parents",
+      "code": "10",
+      "useCases": "Task in several folders"
+    },
+    {
+      "key": "F11",
+      "parent": null,
+      "title": "11 - Types d'activité P6",
+      "name": "11 - Types d'activité P6",
+      "code": "11",
+      "useCases": "P6-only activity types"
+    }
+  ],
+  "tasks": [
+    {
+      "key": "T001",
+      "folder": "F01a",
+      "wbs": "F01a",
+      "title": "Coffrage dalle",
+      "name": "Coffrage dalle",
+      "id": "T001",
+      "p6Id": "T001",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 0,
+        "dueOffset": 4,
+        "finishOffset": 4
+      },
+      "status": "inProgress",
+      "type": "Task Dependent",
+      "percent": 40.0,
+      "actualStartOffset": -21
+    },
+    {
+      "key": "T002",
+      "folder": "F01a",
+      "wbs": "F01a",
+      "title": "Bétonnage dalle",
+      "name": "Bétonnage dalle",
+      "id": "T002",
+      "p6Id": "T002",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 5,
+        "dueOffset": 6,
+        "finishOffset": 6
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T003",
+      "folder": "F01b",
+      "wbs": "F01b",
+      "title": "Coffrage dalle",
+      "name": "Coffrage dalle",
+      "id": "T003",
+      "p6Id": "T003",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 7,
+        "dueOffset": 11,
+        "finishOffset": 11
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T004",
+      "folder": "F01b1x",
+      "wbs": "F01b1x",
+      "title": "Finition sous-zone A1",
+      "name": "Finition sous-zone A1",
+      "id": "T004",
+      "p6Id": "T004",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 14,
+        "dueOffset": 18,
+        "finishOffset": 18
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T010",
+      "folder": "F02a",
+      "wbs": "F02a",
+      "title": "Installation conduits",
+      "name": "Installation conduits",
+      "id": "T010",
+      "p6Id": "T010",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 0,
+        "dueOffset": 9,
+        "finishOffset": 9
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T011",
+      "folder": "F02b",
+      "wbs": "F02b",
+      "title": "Installation conduits",
+      "name": "Installation conduits",
+      "id": "T011",
+      "p6Id": "T011",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 10,
+        "dueOffset": 19,
+        "finishOffset": 19
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T012",
+      "folder": "F02c",
+      "wbs": "F02c",
+      "title": "Essai chauffage",
+      "name": "Essai chauffage",
+      "id": "T012",
+      "p6Id": "T012",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 20,
+        "dueOffset": 21,
+        "finishOffset": 21
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T013",
+      "folder": "F02c",
+      "wbs": "F02c",
+      "title": "Essai chauffage",
+      "name": "Essai chauffage",
+      "id": "T013",
+      "p6Id": "T013",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 22,
+        "dueOffset": 23,
+        "finishOffset": 23
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T014",
+      "folder": "F03a",
+      "wbs": "F03a",
+      "title": "Raccordement ventilation",
+      "name": "Raccordement ventilation",
+      "id": "T014",
+      "p6Id": "T014",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 5,
+        "dueOffset": 8,
+        "finishOffset": 8
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T020",
+      "folder": "F04d",
+      "wbs": "F04d",
+      "title": "Vérification éclairage « extérieur » – zone nord",
+      "name": "Vérification éclairage « extérieur » – zone nord",
+      "id": "T020",
+      "p6Id": "T020",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 3,
+        "dueOffset": 4,
+        "finishOffset": 4
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T021",
+      "folder": "F04e",
+      "wbs": "F04e",
+      "title": "Activité au titre volontairement très long pour tester la limite de longueur du nom d'activité dans Primavera P6 lors de la synchro 0123456789ABCDEF",
+      "name": "Activité au titre volontairement très long pour tester la limite de longueur du nom d'activité dans Primavera P6 lors de",
+      "id": "T021",
+      "p6Id": "T021",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 3,
+        "dueOffset": 5,
+        "finishOffset": 5
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T022",
+      "folder": "F04",
+      "wbs": "F04",
+      "title": "Inspection ✅ finale 🚧",
+      "name": "Inspection ✅ finale 🚧",
+      "id": "T022",
+      "p6Id": "T022",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 30,
+        "dueOffset": 30,
+        "finishOffset": 30
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T023",
+      "folder": "F04",
+      "wbs": "F04",
+      "title": "Tâche \"citée\" ; virgule, point-virgule | barre",
+      "name": "Tâche \"citée\" ; virgule, point-virgule | barre",
+      "id": "T023",
+      "p6Id": "T023",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 6,
+        "dueOffset": 7,
+        "finishOffset": 7
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T024",
+      "folder": "F04f",
+      "wbs": "F04f",
+      "title": "Pose GYPSE",
+      "name": "Pose GYPSE",
+      "id": "T024",
+      "p6Id": "T024",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 8,
+        "dueOffset": 10,
+        "finishOffset": 10
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T025",
+      "folder": "F04g",
+      "wbs": "F04g",
+      "title": "pose gypse",
+      "name": "pose gypse",
+      "id": "T025",
+      "p6Id": "T025",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 8,
+        "dueOffset": 10,
+        "finishOffset": 10
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T026",
+      "folder": "F04h",
+      "wbs": "F04h",
+      "title": "  Tâche avec espaces  ",
+      "name": "  Tâche avec espaces  ",
+      "id": "T026",
+      "p6Id": "T026",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 8,
+        "dueOffset": 9,
+        "finishOffset": 9
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T030",
+      "folder": "F06",
+      "wbs": "F06",
+      "title": "Début un samedi",
+      "name": "Début un samedi",
+      "id": "T030",
+      "p6Id": "T030",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 5,
+        "dueOffset": 7,
+        "finishOffset": 7,
+        "workOnWeekends": true
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T031",
+      "folder": "F06",
+      "wbs": "F06",
+      "title": "Fin un dimanche",
+      "name": "Fin un dimanche",
+      "id": "T031",
+      "p6Id": "T031",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 2,
+        "dueOffset": 6,
+        "finishOffset": 6,
+        "workOnWeekends": true
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T032",
+      "folder": "F06",
+      "wbs": "F06",
+      "title": "Travaux pendant congés de la construction (fêtes)",
+      "name": "Travaux pendant congés de la construction (fêtes)",
+      "id": "T032",
+      "p6Id": "T032",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 21,
+        "dueOffset": 39,
+        "finishOffset": 39
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T033",
+      "folder": "F06",
+      "wbs": "F06",
+      "title": "Jalon - Livraison",
+      "name": "Jalon - Livraison",
+      "id": "T033",
+      "p6Id": "T033",
+      "dates": {
+        "type": "Milestone",
+        "dueOffset": 10,
+        "finishOffset": 10
+      },
+      "status": "notStarted",
+      "type": "Finish Milestone"
+    },
+    {
+      "key": "T034",
+      "folder": "F06",
+      "wbs": "F06",
+      "title": "Jalon un samedi",
+      "name": "Jalon un samedi",
+      "id": "T034",
+      "p6Id": "T034",
+      "dates": {
+        "type": "Milestone",
+        "dueOffset": 12,
+        "finishOffset": 12,
+        "workOnWeekends": true
+      },
+      "status": "notStarted",
+      "type": "Finish Milestone"
+    },
+    {
+      "key": "T035",
+      "folder": "F06",
+      "wbs": "F06",
+      "title": "Tâche sans dates (backlog)",
+      "name": "Tâche sans dates (backlog)",
+      "id": "T035",
+      "p6Id": "T035",
+      "dates": {
+        "type": "Backlog"
+      },
+      "status": "notStarted",
+      "type": "WBS Summary"
+    },
+    {
+      "key": "T036",
+      "folder": "F06",
+      "wbs": "F06",
+      "title": "Durée 5 jours (début + durée)",
+      "name": "Durée 5 jours (début + durée)",
+      "id": "T036",
+      "p6Id": "T036",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 1,
+        "durationDays": 5.0,
+        "durationHours": 40.0
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T037",
+      "folder": "F06",
+      "wbs": "F06",
+      "title": "Tâche d'une journée",
+      "name": "Tâche d'une journée",
+      "id": "T037",
+      "p6Id": "T037",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 3,
+        "dueOffset": 3,
+        "finishOffset": 3
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T038",
+      "folder": "F06",
+      "wbs": "F06",
+      "title": "Tâche longue 120 jours",
+      "name": "Tâche longue 120 jours",
+      "id": "T038",
+      "p6Id": "T038",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 0,
+        "dueOffset": 120,
+        "finishOffset": 120
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T039",
+      "folder": "F06",
+      "wbs": "F06",
+      "title": "Tâche passée terminée",
+      "name": "Tâche passée terminée",
+      "id": "T039",
+      "p6Id": "T039",
+      "dates": {
+        "type": "Planned",
+        "startOffset": -60,
+        "dueOffset": -50,
+        "finishOffset": -50
+      },
+      "status": "completed",
+      "type": "Task Dependent",
+      "percent": 100.0,
+      "actualStartOffset": -60,
+      "actualFinishOffset": -50
+    },
+    {
+      "key": "T040",
+      "folder": "F06",
+      "wbs": "F06",
+      "title": "Tâche très future",
+      "name": "Tâche très future",
+      "id": "T040",
+      "p6Id": "T040",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 400,
+        "dueOffset": 410,
+        "finishOffset": 410
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T050",
+      "folder": "F07",
+      "wbs": "F07",
+      "title": "Statut non commencé 0 %",
+      "name": "Statut non commencé 0 %",
+      "id": "T050",
+      "p6Id": "T050",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 10,
+        "dueOffset": 12,
+        "finishOffset": 12
+      },
+      "status": "notStarted",
+      "type": "Task Dependent",
+      "percent": 0.0
+    },
+    {
+      "key": "T051",
+      "folder": "F07",
+      "wbs": "F07",
+      "title": "Statut en cours 50 %",
+      "name": "Statut en cours 50 %",
+      "id": "T051",
+      "p6Id": "T051",
+      "dates": {
+        "type": "Planned",
+        "startOffset": -3,
+        "dueOffset": 5,
+        "finishOffset": 5
+      },
+      "status": "inProgress",
+      "type": "Task Dependent",
+      "percent": 50.0,
+      "actualStartOffset": -21
+    },
+    {
+      "key": "T052",
+      "folder": "F07",
+      "wbs": "F07",
+      "title": "Statut terminé 100 %",
+      "name": "Statut terminé 100 %",
+      "id": "T052",
+      "p6Id": "T052",
+      "dates": {
+        "type": "Planned",
+        "startOffset": -10,
+        "dueOffset": -5,
+        "finishOffset": -5
+      },
+      "status": "completed",
+      "type": "Task Dependent",
+      "percent": 100.0,
+      "actualStartOffset": -25,
+      "actualFinishOffset": -20
+    },
+    {
+      "key": "T053",
+      "folder": "F07",
+      "wbs": "F07",
+      "title": "Terminé mais 80 %",
+      "name": "Terminé mais 80 %",
+      "id": "T053",
+      "p6Id": "T053",
+      "dates": {
+        "type": "Planned",
+        "startOffset": -10,
+        "dueOffset": -5,
+        "finishOffset": -5
+      },
+      "status": "completed",
+      "type": "Task Dependent",
+      "percent": 80.0,
+      "actualStartOffset": -25,
+      "actualFinishOffset": -20
+    },
+    {
+      "key": "T054",
+      "folder": "F07",
+      "wbs": "F07",
+      "title": "Non commencé mais 30 %",
+      "name": "Non commencé mais 30 %",
+      "id": "T054",
+      "p6Id": "T054",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 10,
+        "dueOffset": 12,
+        "finishOffset": 12
+      },
+      "status": "notStarted",
+      "type": "Task Dependent",
+      "percent": 30.0
+    },
+    {
+      "key": "T055",
+      "folder": "F07",
+      "wbs": "F07",
+      "title": "Tâche annulée",
+      "name": "Tâche annulée",
+      "id": "T055",
+      "p6Id": "T055",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 10,
+        "dueOffset": 12,
+        "finishOffset": 12
+      },
+      "status": "cancelled",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T056",
+      "folder": "F07",
+      "wbs": "F07",
+      "title": "Tâche reportée",
+      "name": "Tâche reportée",
+      "id": "T056",
+      "p6Id": "T056",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 10,
+        "dueOffset": 12,
+        "finishOffset": 12
+      },
+      "status": "deferred",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T057",
+      "folder": "F07",
+      "wbs": "F07",
+      "title": "Avec entrepreneur",
+      "name": "Avec entrepreneur",
+      "id": "T057",
+      "p6Id": "T057",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 4,
+        "dueOffset": 6,
+        "finishOffset": 6
+      },
+      "status": "notStarted",
+      "type": "Task Dependent",
+      "entrepreneur": "ENT-TEST-001"
+    },
+    {
+      "key": "T058",
+      "folder": "F07",
+      "wbs": "F07",
+      "title": "Sans entrepreneur",
+      "name": "Sans entrepreneur",
+      "id": "T058",
+      "p6Id": "T058",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 4,
+        "dueOffset": 6,
+        "finishOffset": 6
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T060",
+      "folder": "F08",
+      "wbs": "F08",
+      "title": "Dep A",
+      "name": "Dep A",
+      "id": "T060",
+      "p6Id": "T060",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 0,
+        "dueOffset": 2,
+        "finishOffset": 2
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T061",
+      "folder": "F08",
+      "wbs": "F08",
+      "title": "Dep B",
+      "name": "Dep B",
+      "id": "T061",
+      "p6Id": "T061",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 3,
+        "dueOffset": 5,
+        "finishOffset": 5
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T062",
+      "folder": "F08",
+      "wbs": "F08",
+      "title": "Dep C",
+      "name": "Dep C",
+      "id": "T062",
+      "p6Id": "T062",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 6,
+        "dueOffset": 8,
+        "finishOffset": 8
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T063",
+      "folder": "F08",
+      "wbs": "F08",
+      "title": "Dep D (SS)",
+      "name": "Dep D (SS)",
+      "id": "T063",
+      "p6Id": "T063",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 0,
+        "dueOffset": 4,
+        "finishOffset": 4
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T064",
+      "folder": "F08",
+      "wbs": "F08",
+      "title": "Dep E (FF)",
+      "name": "Dep E (FF)",
+      "id": "T064",
+      "p6Id": "T064",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 3,
+        "dueOffset": 8,
+        "finishOffset": 8
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T065",
+      "folder": "F08",
+      "wbs": "F08",
+      "title": "Dep F (SF)",
+      "name": "Dep F (SF)",
+      "id": "T065",
+      "p6Id": "T065",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 1,
+        "dueOffset": 3,
+        "finishOffset": 3
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T066",
+      "folder": "F08",
+      "wbs": "F08",
+      "title": "Dep G (lag +2)",
+      "name": "Dep G (lag +2)",
+      "id": "T066",
+      "p6Id": "T066",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 11,
+        "dueOffset": 12,
+        "finishOffset": 12
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T067",
+      "folder": "F08",
+      "wbs": "F08",
+      "title": "Dep H (lag -1)",
+      "name": "Dep H (lag -1)",
+      "id": "T067",
+      "p6Id": "T067",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 8,
+        "dueOffset": 9,
+        "finishOffset": 9
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T068",
+      "folder": "F08",
+      "wbs": "F08",
+      "title": "Dep I (3 prédécesseurs)",
+      "name": "Dep I (3 prédécesseurs)",
+      "id": "T068",
+      "p6Id": "T068",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 9,
+        "dueOffset": 10,
+        "finishOffset": 10
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T070",
+      "folder": "F08",
+      "wbs": "F08",
+      "title": "Dep cross-dossier",
+      "name": "Dep cross-dossier",
+      "id": "T070",
+      "p6Id": "T070",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 12,
+        "dueOffset": 13,
+        "finishOffset": 13
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T071",
+      "folder": "F08",
+      "wbs": "F08",
+      "title": "Dep sur tâche terminée",
+      "name": "Dep sur tâche terminée",
+      "id": "T071",
+      "p6Id": "T071",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 1,
+        "dueOffset": 2,
+        "finishOffset": 2
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T069",
+      "folder": "F08",
+      "wbs": "F08",
+      "title": "Dep jalon final",
+      "name": "Dep jalon final",
+      "id": "T069",
+      "p6Id": "T069",
+      "dates": {
+        "type": "Milestone",
+        "dueOffset": 14,
+        "finishOffset": 14
+      },
+      "status": "notStarted",
+      "type": "Finish Milestone"
+    },
+    {
+      "key": "T080",
+      "folder": "F09",
+      "wbs": "F09",
+      "title": "Parent avec sous-tâches",
+      "name": "Parent avec sous-tâches",
+      "id": "T080",
+      "p6Id": "T080",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 0,
+        "dueOffset": 10,
+        "finishOffset": 10
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T081",
+      "folder": "F09",
+      "wbs": "F09",
+      "title": "Sous-tâche 1",
+      "name": "Sous-tâche 1",
+      "id": "T081",
+      "p6Id": "T081",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 0,
+        "dueOffset": 4,
+        "finishOffset": 4
+      },
+      "status": "notStarted",
+      "type": "Task Dependent",
+      "superTask": "T080"
+    },
+    {
+      "key": "T082",
+      "folder": "F09",
+      "wbs": "F09",
+      "title": "Sous-tâche 2",
+      "name": "Sous-tâche 2",
+      "id": "T082",
+      "p6Id": "T082",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 5,
+        "dueOffset": 10,
+        "finishOffset": 10
+      },
+      "status": "notStarted",
+      "type": "Task Dependent",
+      "superTask": "T080"
+    },
+    {
+      "key": "T083",
+      "folder": "F09",
+      "wbs": "F09",
+      "title": "Sous-sous-tâche 1.1",
+      "name": "Sous-sous-tâche 1.1",
+      "id": "T083",
+      "p6Id": "T083",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 0,
+        "dueOffset": 2,
+        "finishOffset": 2
+      },
+      "status": "notStarted",
+      "type": "Task Dependent",
+      "superTask": "T081"
+    },
+    {
+      "key": "T084",
+      "folder": "F09",
+      "wbs": "F09",
+      "title": "Après les sous-tâches",
+      "name": "Après les sous-tâches",
+      "id": "T084",
+      "p6Id": "T084",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 11,
+        "dueOffset": 12,
+        "finishOffset": 12
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T090",
+      "folder": "F10",
+      "wbs": "F10",
+      "title": "Tâche dans deux dossiers",
+      "name": "Tâche dans deux dossiers",
+      "id": "T090",
+      "p6Id": "T090",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 2,
+        "dueOffset": 4,
+        "finishOffset": 4
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T091",
+      "folder": "F10",
+      "wbs": "F10",
+      "title": "Tâche dans trois dossiers",
+      "name": "Tâche dans trois dossiers",
+      "id": "T091",
+      "p6Id": "T091",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 2,
+        "dueOffset": 4,
+        "finishOffset": 4
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T100",
+      "folder": "F01a",
+      "wbs": "F01a",
+      "title": "Description longue",
+      "name": "Description longue",
+      "id": "T100",
+      "p6Id": "T100",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 1,
+        "dueOffset": 2,
+        "finishOffset": 2
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T101",
+      "folder": "F01a",
+      "wbs": "F01a",
+      "title": "Description multiligne",
+      "name": "Description multiligne",
+      "id": "T101",
+      "p6Id": "T101",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 1,
+        "dueOffset": 2,
+        "finishOffset": 2
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T110",
+      "folder": null,
+      "wbs": null,
+      "title": "Tâche à la racine du projet",
+      "name": "Tâche à la racine du projet",
+      "id": "T110",
+      "p6Id": "T110",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 1,
+        "dueOffset": 3,
+        "finishOffset": 3
+      },
+      "status": "notStarted",
+      "type": "Task Dependent"
+    },
+    {
+      "key": "T120",
+      "folder": "F11",
+      "wbs": "F11",
+      "title": "Niveau d'effort (LOE)",
+      "name": "Niveau d'effort (LOE)",
+      "id": "T120",
+      "p6Id": "T120",
+      "dates": {
+        "type": "Planned"
+      },
+      "status": "notStarted",
+      "type": "Level of Effort",
+      "p6Only": true
+    },
+    {
+      "key": "T121",
+      "folder": "F11",
+      "wbs": "F11",
+      "title": "Dépendante des ressources",
+      "name": "Dépendante des ressources",
+      "id": "T121",
+      "p6Id": "T121",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 2,
+        "finishOffset": 4,
+        "dueOffset": 4
+      },
+      "status": "notStarted",
+      "type": "Resource Dependent",
+      "p6Only": true
+    },
+    {
+      "key": "T122",
+      "folder": "F11",
+      "wbs": "F11",
+      "title": "Jalon de début",
+      "name": "Jalon de début",
+      "id": "T122",
+      "p6Id": "T122",
+      "dates": {
+        "type": "Milestone",
+        "startOffset": 1
+      },
+      "status": "notStarted",
+      "type": "Start Milestone",
+      "p6Only": true
+    },
+    {
+      "key": "T123",
+      "folder": "F11",
+      "wbs": "F11",
+      "title": "Identifiant en minuscules",
+      "name": "Identifiant en minuscules",
+      "id": "t123",
+      "p6Id": "t123",
+      "dates": {
+        "type": "Planned",
+        "startOffset": 3,
+        "finishOffset": 4,
+        "dueOffset": 4
+      },
+      "status": "notStarted",
+      "type": "Task Dependent",
+      "p6Only": true
+    }
+  ],
+  "dependencies": [
+    {
+      "predecessor": "T060",
+      "pred": "T060",
+      "successor": "T061",
+      "succ": "T061",
+      "relationType": "FinishToStart",
+      "type": "FinishToStart",
+      "lagHours": 0,
+      "useCases": "FS chain 1/2"
+    },
+    {
+      "predecessor": "T061",
+      "pred": "T061",
+      "successor": "T062",
+      "succ": "T062",
+      "relationType": "FinishToStart",
+      "type": "FinishToStart",
+      "lagHours": 0,
+      "useCases": "FS chain 2/2"
+    },
+    {
+      "predecessor": "T060",
+      "pred": "T060",
+      "successor": "T063",
+      "succ": "T063",
+      "relationType": "StartToStart",
+      "type": "StartToStart",
+      "lagHours": 0,
+      "useCases": "SS"
+    },
+    {
+      "predecessor": "T061",
+      "pred": "T061",
+      "successor": "T064",
+      "succ": "T064",
+      "relationType": "FinishToFinish",
+      "type": "FinishToFinish",
+      "lagHours": 0,
+      "useCases": "FF"
+    },
+    {
+      "predecessor": "T060",
+      "pred": "T060",
+      "successor": "T065",
+      "succ": "T065",
+      "relationType": "StartToFinish",
+      "type": "StartToFinish",
+      "lagHours": 0,
+      "useCases": "SF"
+    },
+    {
+      "predecessor": "T062",
+      "pred": "T062",
+      "successor": "T066",
+      "succ": "T066",
+      "relationType": "FinishToStart",
+      "type": "FinishToStart",
+      "lagHours": 0,
+      "useCases": "Positive lag"
+    },
+    {
+      "predecessor": "T064",
+      "pred": "T064",
+      "successor": "T067",
+      "succ": "T067",
+      "relationType": "FinishToStart",
+      "type": "FinishToStart",
+      "lagHours": 0,
+      "useCases": "Negative lag"
+    },
+    {
+      "predecessor": "T060",
+      "pred": "T060",
+      "successor": "T068",
+      "succ": "T068",
+      "relationType": "FinishToStart",
+      "type": "FinishToStart",
+      "lagHours": 0,
+      "useCases": "Multi-predecessor 1/3"
+    },
+    {
+      "predecessor": "T061",
+      "pred": "T061",
+      "successor": "T068",
+      "succ": "T068",
+      "relationType": "FinishToStart",
+      "type": "FinishToStart",
+      "lagHours": 0,
+      "useCases": "Multi-predecessor 2/3"
+    },
+    {
+      "predecessor": "T063",
+      "pred": "T063",
+      "successor": "T068",
+      "succ": "T068",
+      "relationType": "FinishToStart",
+      "type": "FinishToStart",
+      "lagHours": 0,
+      "useCases": "Multi-predecessor 3/3"
+    },
+    {
+      "predecessor": "T068",
+      "pred": "T068",
+      "successor": "T069",
+      "succ": "T069",
+      "relationType": "FinishToStart",
+      "type": "FinishToStart",
+      "lagHours": 0,
+      "useCases": "To milestone"
+    },
+    {
+      "predecessor": "T001",
+      "pred": "T001",
+      "successor": "T070",
+      "succ": "T070",
+      "relationType": "FinishToStart",
+      "type": "FinishToStart",
+      "lagHours": 0,
+      "useCases": "Cross-folder"
+    },
+    {
+      "predecessor": "T052",
+      "pred": "T052",
+      "successor": "T071",
+      "succ": "T071",
+      "relationType": "FinishToStart",
+      "type": "FinishToStart",
+      "lagHours": 0,
+      "useCases": "From completed task"
+    },
+    {
+      "predecessor": "T010",
+      "pred": "T010",
+      "successor": "T011",
+      "succ": "T011",
+      "relationType": "FinishToStart",
+      "type": "FinishToStart",
+      "lagHours": 0,
+      "useCases": "Between same-name tasks in duplicate folders"
+    },
+    {
+      "predecessor": "T001",
+      "pred": "T001",
+      "successor": "T002",
+      "succ": "T002",
+      "relationType": "FinishToStart",
+      "type": "FinishToStart",
+      "lagHours": 0,
+      "useCases": "Structure chain"
+    },
+    {
+      "predecessor": "T082",
+      "pred": "T082",
+      "successor": "T084",
+      "succ": "T084",
+      "relationType": "FinishToStart",
+      "type": "FinishToStart",
+      "lagHours": 0,
+      "useCases": "Dependency from subtask"
+    },
+    {
+      "predecessor": "T121",
+      "pred": "T121",
+      "successor": "T122",
+      "succ": "T122",
+      "relationType": "Finish to Start",
+      "type": "Finish to Start",
+      "lagHours": 4.0,
+      "useCases": ""
+    }
+  ]
+}

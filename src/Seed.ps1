@@ -1,0 +1,330 @@
+# Seeding logic for Wrike and P6 test projects
+#Requires -Version 7.2
+
+function Invoke-CsKitSeed {
+    param(
+        [Parameter(Mandatory)][string]$Project,
+        [Parameter(Mandatory)][ValidateSet('wrike-to-p6', 'p6-to-wrike')][string]$Direction,
+        [string]$Dataset = 'standard',
+        [string]$DatasetFile,
+        [string]$RootFolderId,
+        [string]$RootLink,
+        [long]$P6ProjectObjectId,
+        [switch]$AllowExisting,
+        [switch]$DryRun,
+        [switch]$NoPrompt,
+        [hashtable]$Config,
+        [string]$WorkDir,
+        [string]$ResumeManifest
+    )
+    # 1. Load dataset
+    $datasetInfo = Find-CsKitDataset -DatasetId $Dataset -DatasetFile $DatasetFile
+    $data = $datasetInfo.Data
+    Test-CsKitJson -Object $data -Kind 'dataset' -FilePath $datasetInfo.Path
+
+    # 2. Safety check
+    Assert-WriteAllowed -Config $Config -Project $Project -NoPrompt:$NoPrompt -DryRun:$DryRun
+
+    # 3. Context & Manifest
+    $ctx = Initialize-CsKitRunContext -Project $Project -WorkDir $WorkDir -Config $Config -Direction $Direction
+    $manifest = $ctx.Manifest
+    $manifest.datasetId = $Dataset
+
+    $baseDate = if ($data.meta -and $data.meta.baseDate) { [datetime]::ParseExact($data.meta.baseDate, 'yyyy-MM-dd', $null) } else { (Get-Date).Date }
+
+    $counts = [ordered]@{ folders = 0; tasks = 0; dependencies = 0 }
+    $warnings = [System.Collections.Generic.List[string]]::new()
+
+    if ($DryRun) {
+        Write-CsKitInfo "[DRY-RUN] Planning seed for project '$Project' ($Direction)"
+        Write-CsKitInfo "[DRY-RUN] Dataset: $($datasetInfo.Source) ($($datasetInfo.Path))"
+        Write-CsKitInfo "[DRY-RUN] Folders to create: $(@($data.folders).Count)"
+        Write-CsKitInfo "[DRY-RUN] Tasks to create: $(@($data.tasks).Count)"
+        Write-CsKitInfo "[DRY-RUN] Dependencies to create: $(@($data.dependencies).Count)"
+
+        $counts.folders = @($data.folders).Count
+        $counts.tasks = @($data.tasks).Count
+        $counts.dependencies = @($data.dependencies).Count
+
+        return [ordered]@{
+            status = 'ok'
+            mode = 'dry-run'
+            project = $Project
+            direction = $Direction
+            counts = $counts
+            manifest = $ctx.ManifestPath
+            warnings = @($warnings)
+        }
+    }
+
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
+
+    if ($Direction -eq 'wrike-to-p6') {
+        # Initialize Wrike
+        Initialize-WrikeClient -ApiBase $Config.wrike.api -Token $Config.wrike.token -WritesPerSecond $Config.limits.wrikeWritesPerSecond
+
+        # Resolve Wrike root
+        $rootId = Resolve-WrikeRootFolder -RootFolderId $RootFolderId -RootLink $RootLink
+        $rootInfo = Get-WrikeFolderInfo -FolderId $rootId
+        $manifest.wrikeRootId = $rootId
+
+        Write-CsKitInfo "Target Wrike root: '$($rootInfo.Title)' ($rootId) [subfolders: $($rootInfo.ChildFolderCount), tasks: $($rootInfo.TaskCount)]"
+
+        if (-not $AllowExisting -and ($rootInfo.ChildFolderCount -gt 0 -or $rootInfo.TaskCount -gt 0)) {
+            throw "Target Wrike root '$($rootInfo.Title)' is not empty ($($rootInfo.ChildFolderCount) folders, $($rootInfo.TaskCount) tasks). Pass --allow-existing to seed anyway."
+        }
+
+        # Resolve Item Type
+        $itemTypeId = Get-WrikeItemTypeId -CustomItemTypeId ($Config.wrike.itemTypeIds | Select-Object -First 1) -CustomItemTypeTitle $Config.wrike.itemTypeTitle
+        $manifest.itemTypeId = $itemTypeId
+
+        # Seed Folders
+        $folderMap = @{}
+        foreach ($f in $data.folders) {
+            $parentId = if ($f.parent -and $folderMap.ContainsKey($f.parent)) { $folderMap[$f.parent] } else { $rootId }
+            $title = if ($f.title) { $f.title } else { $f.name }
+            try {
+                $created = Invoke-WrikeApi POST "/folders/$parentId/folders" @{ title = $title }
+                $fid = $created.data[0].id
+                $folderMap[$f.key] = $fid
+                $manifest.keys[$f.key] = @{ wrikeId = $fid; p6ObjectId = $null }
+                $counts.folders++
+                Write-CsKitVerboseMessage "Created folder $($f.key) '$title' -> $fid"
+            } catch {
+                $manifest.errors += "Folder $($f.key): $($_.Exception.Message)"
+                Write-CsKitWarn "Failed to create folder $($f.key): $($_.Exception.Message)"
+            }
+        }
+        Save-CsKitManifest -Manifest $manifest -Path $ctx.ManifestPath
+
+        # Seed Tasks
+        $taskMap = @{}
+        $cfIds = $Config.wrike.fieldIds
+        $stIds = $Config.wrike.statusIds
+
+        foreach ($t in $data.tasks) {
+            if ($t.p6Only) { continue }
+            $parentFolderId = if ($t.folder -and $folderMap.ContainsKey($t.folder)) { $folderMap[$t.folder] } else { $rootId }
+            $title = if ($t.title) { $t.title } else { $t.name }
+
+            $body = @{ title = $title }
+            if ($t.dates) {
+                $datesObj = [ordered]@{ type = if ($t.dates.type) { $t.dates.type } else { 'Planned' } }
+                if ($null -ne $t.dates.startOffset) { $datesObj.start = $baseDate.AddDays([int]$t.dates.startOffset).ToString('yyyy-MM-dd') }
+                if ($null -ne $t.dates.dueOffset) { $datesObj.due = $baseDate.AddDays([int]$t.dates.dueOffset).ToString('yyyy-MM-dd') }
+                elseif ($null -ne $t.dates.finishOffset) { $datesObj.due = $baseDate.AddDays([int]$t.dates.finishOffset).ToString('yyyy-MM-dd') }
+                if ($datesObj.type -eq 'Milestone' -and $datesObj.due -and -not $datesObj.start) { $datesObj.start = $datesObj.due }
+                if ($t.dates.workOnWeekends) { $datesObj.workOnWeekends = $true }
+                if ($datesObj.type -ne 'Backlog') { $body['dates'] = (J $datesObj) }
+            }
+
+            if ($t.status -and $stIds -and $stIds.Contains($t.status)) {
+                $body['customStatus'] = $stIds[$t.status]
+            }
+
+            $cfs = @()
+            if ($t.entrepreneur -and $cfIds -and $cfIds.Contains('entrepreneur') -and $cfIds.entrepreneur) {
+                $cfs += @{ id = $cfIds.entrepreneur; value = "$($t.entrepreneur)" }
+            }
+            if ($null -ne $t.percent -and $cfIds -and $cfIds.Contains('avancement') -and $cfIds.avancement) {
+                $cfs += @{ id = $cfIds.avancement; value = "$($t.percent)" }
+            }
+            if ($cfs.Count -gt 0) {
+                $body['customFields'] = (J @($cfs))
+            }
+
+            try {
+                $tid = New-WrikeTaskItem -FolderId $parentFolderId -Body $body -ItemTypeId $itemTypeId
+                $taskMap[$t.key] = $tid
+                if ($manifest.keys.Contains($t.key)) {
+                    $manifest.keys[$t.key].wrikeId = $tid
+                } else {
+                    $manifest.keys[$t.key] = @{ wrikeId = $tid; p6ObjectId = $null }
+                }
+                $counts.tasks++
+                Write-CsKitVerboseMessage "Created task $($t.key) '$title' -> $tid"
+            } catch {
+                $manifest.errors += "Task $($t.key): $($_.Exception.Message)"
+                Write-CsKitWarn "Failed to create task $($t.key): $($_.Exception.Message)"
+            }
+        }
+        Save-CsKitManifest -Manifest $manifest -Path $ctx.ManifestPath
+
+        # Seed Dependencies
+        if ($data.dependencies) {
+            foreach ($d in $data.dependencies) {
+                $predKey = if ($d.predecessor) { $d.predecessor } else { $d.pred }
+                $succKey = if ($d.successor) { $d.successor } else { $d.succ }
+                $relType = if ($d.relationType) { $d.relationType } else { $d.type }
+                if (-not $relType) { $relType = 'FinishToStart' }
+
+                if ($taskMap.ContainsKey($predKey) -and $taskMap.ContainsKey($succKey)) {
+                    $predId = $taskMap[$predKey]
+                    $sid = $taskMap[$succKey]
+                    try {
+                        Invoke-WrikeApi POST "/tasks/$sid/dependencies" @{ predecessorId = $predId; relationType = $relType } | Out-Null
+                        $counts.dependencies++
+                        Write-CsKitVerboseMessage "Created dependency $predKey -> $succKey ($relType)"
+                    } catch {
+                        $manifest.errors += "Dependency ${predKey}->${succKey}: $($_.Exception.Message)"
+                    }
+                }
+            }
+        }
+
+    } else {
+        # Direction: p6-to-wrike
+        Connect-P6Client -ApiBase $Config.p6.api -Token $Config.p6.token -Database $Config.p6.database -AuthMode $Config.p6.authMode
+
+        $proj = if ($P6ProjectObjectId) { Get-P6ProjectByObjectId -ObjectId $P6ProjectObjectId } else { Find-P6Project -NameOrId $Project }
+        $p6Oid = [long]$proj.ObjectId
+        $manifest.p6ProjectObjectId = $p6Oid
+        Write-CsKitInfo "Target P6 project: '$($proj.Name)' (ObjectId $p6Oid, Id $($proj.Id))"
+
+        $existingActs = @(Get-P6Entities 'activity' 'ObjectId' "ProjectObjectId:eq:'$p6Oid'")
+        $existingWbs = @(Get-P6Entities 'wbs' 'ObjectId' "ProjectObjectId:eq:'$p6Oid'")
+
+        if (-not $AllowExisting -and ($existingActs.Count -gt 0 -or $existingWbs.Count -gt 0)) {
+            throw "Target P6 project '$($proj.Name)' is not empty ($($existingWbs.Count) WBS, $($existingActs.Count) activities). Pass --allow-existing to seed anyway."
+        }
+
+        # Seed WBS
+        $wbsMap = @{}
+        foreach ($w in $data.folders) {
+            $parentWbs = if ($w.parent -and $wbsMap.ContainsKey($w.parent)) { $wbsMap[$w.parent] } else { $p6Oid }
+            $wbsName = if ($w.name) { $w.name } else { $w.title }
+            $wbsCode = if ($w.code) { $w.code } else { $w.key }
+
+            $body = [ordered]@{ ProjectObjectId = $p6Oid; ParentObjectId = $parentWbs; Code = $wbsCode; Name = $wbsName }
+            try {
+                $r = Invoke-P6Api POST '/wbs' $body
+                $oid = Get-NewObjectId $r
+                if (-not $oid) {
+                    $oid = [long](@(Get-P6Entities 'wbs' 'ObjectId,Code,ParentObjectId' "ProjectObjectId:eq:'$p6Oid' :and: Code:eq:'$(QP6 $wbsCode)'")[0].ObjectId)
+                }
+                $wbsMap[$w.key] = $oid
+                $manifest.keys[$w.key] = @{ wrikeId = $null; p6ObjectId = $oid }
+                $counts.folders++
+                Write-CsKitVerboseMessage "Created WBS $($w.key) [$wbsCode] '$wbsName' -> $oid"
+            } catch {
+                $manifest.errors += "WBS $($w.key): $($_.Exception.Message)"
+                Write-CsKitWarn "Failed to create WBS $($w.key): $($_.Exception.Message)"
+            }
+        }
+        Save-CsKitManifest -Manifest $manifest -Path $ctx.ManifestPath
+
+        # Seed Activities
+        $actMap = @{}
+        foreach ($a in $data.tasks) {
+            $wbsOid = if ($a.folder -and $wbsMap.ContainsKey($a.folder)) { $wbsMap[$a.folder] } elseif ($a.wbs -and $wbsMap.ContainsKey($a.wbs)) { $wbsMap[$a.wbs] } else { $null }
+            $actName = if ($a.name) { $a.name } else { $a.title }
+            $actId = if ($a.p6Id) { $a.p6Id } elseif ($a.id) { $a.id } else { $a.key }
+            $actType = if ($a.type) { $a.type } else { 'Task Dependent' }
+
+            $body = [ordered]@{ ProjectObjectId = $p6Oid; Id = $actId; Name = $actName; Type = $actType }
+            if ($wbsOid) { $body.WBSObjectId = $wbsOid }
+
+            if ($a.dates) {
+                if ($null -ne $a.dates.startOffset) {
+                    $body.PlannedStartDate = ConvertTo-P6Date ($baseDate.AddDays([int]$a.dates.startOffset).AddHours(8))
+                }
+                if ($null -ne $a.dates.finishOffset) {
+                    $body.PlannedFinishDate = ConvertTo-P6Date ($baseDate.AddDays([int]$a.dates.finishOffset).AddHours(17))
+                } elseif ($null -ne $a.dates.dueOffset) {
+                    $body.PlannedFinishDate = ConvertTo-P6Date ($baseDate.AddDays([int]$a.dates.dueOffset).AddHours(17))
+                }
+                if ($null -ne $a.dates.durationHours) {
+                    $body.PlannedDuration = [double]$a.dates.durationHours
+                }
+            }
+
+            try {
+                $r = Invoke-P6Api POST '/activity' $body
+                $oid = Get-NewObjectId $r
+                if (-not $oid) {
+                    $oid = [long](@(Get-P6Entities 'activity' 'ObjectId,Id' "ProjectObjectId:eq:'$p6Oid' :and: Id:eq:'$(QP6 $actId)'")[0].ObjectId)
+                }
+                $actMap[$a.key] = $oid
+                if ($manifest.keys.Contains($a.key)) {
+                    $manifest.keys[$a.key].p6ObjectId = $oid
+                } else {
+                    $manifest.keys[$a.key] = @{ wrikeId = $null; p6ObjectId = $oid }
+                }
+                $counts.tasks++
+                Write-CsKitVerboseMessage "Created Activity $($a.key) [$actId] '$actName' -> $oid"
+
+                # Status / Percent / Entrepreneur extras
+                if ($a.status -in 'inProgress', 'completed') {
+                    $actualStart = if ($null -ne $a.actualStartOffset) { $baseDate.AddDays([int]$a.actualStartOffset).AddHours(8) } else { (Get-Date).Date.AddDays(-7).AddHours(8) }
+                    $u = [ordered]@{ ObjectId = $oid; ActualStartDate = (ConvertTo-P6Date $actualStart) }
+                    if ($a.status -eq 'completed') {
+                        $actualFinish = if ($null -ne $a.actualFinishOffset) { $baseDate.AddDays([int]$a.actualFinishOffset).AddHours(17) } else { (Get-Date).Date.AddDays(-1).AddHours(17) }
+                        $u.ActualFinishDate = (ConvertTo-P6Date $actualFinish)
+                        $u.Status = 'Completed'
+                    } else {
+                        $u.Status = 'In Progress'
+                    }
+                    try { Invoke-P6Api PUT '/activity' $u | Out-Null } catch { $manifest.errors += "Activity $($a.key) status: $($_.Exception.Message)" }
+                }
+
+                if ($null -ne $a.percent -and $Config.p6.percentCompleteType) {
+                    try {
+                        Invoke-P6Api PUT '/activity' @{ ObjectId = $oid; PercentCompleteType = $Config.p6.percentCompleteType; PhysicalPercentComplete = ([double]$a.percent / 100) } | Out-Null
+                    } catch {}
+                }
+
+                if ($a.entrepreneur -and $Config.p6.entrepreneurUdfTypeId) {
+                    try {
+                        Invoke-P6Api POST '/udfValue' @{ UDFTypeObjectId = [long]$Config.p6.entrepreneurUdfTypeId; ForeignObjectId = $oid; Text = "$($a.entrepreneur)" } | Out-Null
+                    } catch {}
+                }
+
+            } catch {
+                $manifest.errors += "Activity $($a.key): $($_.Exception.Message)"
+                Write-CsKitWarn "Failed to create activity $($a.key): $($_.Exception.Message)"
+            }
+        }
+        Save-CsKitManifest -Manifest $manifest -Path $ctx.ManifestPath
+
+        # Seed Relationships
+        if ($data.dependencies) {
+            foreach ($d in $data.dependencies) {
+                $predKey = if ($d.predecessor) { $d.predecessor } else { $d.pred }
+                $succKey = if ($d.successor) { $d.successor } else { $d.succ }
+                $relType = if ($d.relationType) { $d.relationType } else { $d.type }
+                if (-not $relType) { $relType = 'FinishToStart' }
+                $lag = if ($null -ne $d.lagHours) { [double]$d.lagHours } else { 0 }
+
+                if ($actMap.ContainsKey($predKey) -and $actMap.ContainsKey($succKey)) {
+                    $p = $actMap[$predKey]
+                    $s = $actMap[$succKey]
+                    try {
+                        Invoke-P6Api POST '/relationship' @{ PredecessorActivityObjectId = $p; SuccessorActivityObjectId = $s; Type = $relType; Lag = $lag } | Out-Null
+                        $counts.dependencies++
+                        Write-CsKitVerboseMessage "Created relationship $predKey -> $succKey ($relType)"
+                    } catch {
+                        $manifest.errors += "Relationship ${predKey}->${succKey}: $($_.Exception.Message)"
+                    }
+                }
+            }
+        }
+    }
+
+    $sw.Stop()
+    Add-CsKitPerfLog -PerfLogPath $ctx.PerfLogPath -Phase 'Seed' -DurationSeconds $sw.Elapsed.TotalSeconds -Details @{ Direction = $Direction; Folders = $counts.folders; Tasks = $counts.tasks; Deps = $counts.dependencies }
+    Save-CsKitManifest -Manifest $manifest -Path $ctx.ManifestPath
+
+    Write-CsKitInfo "Seeding complete for project '$Project' ($Direction)."
+    Write-CsKitInfo "Folders/WBS: $($counts.folders), Tasks/Activities: $($counts.tasks), Dependencies: $($counts.dependencies)"
+    Write-CsKitInfo "Manifest saved: $($ctx.ManifestPath)"
+
+    return [ordered]@{
+        status = if ($manifest.errors.Count -eq 0) { 'ok' } else { 'warning' }
+        project = $Project
+        direction = $Direction
+        counts = $counts
+        manifest = $ctx.ManifestPath
+        runDir = $ctx.RunDir
+        warnings = @($warnings)
+    }
+}

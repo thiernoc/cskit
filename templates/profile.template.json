@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "name": "example",
+  "wrike": {
+    "api": "https://www.wrike.com/api/v4",
+    "itemTypeTitle": "Example Item Type",
+    "itemTypeIds": ["ITEM_TYPE_ID_EXAMPLE"],
+    "fieldIds": {
+      "primaveraObjectId": "CUSTOM_FIELD_P6_OBJECT_ID",
+      "primaveraActivityId": "CUSTOM_FIELD_P6_ACTIVITY_ID",
+      "entrepreneur": "CUSTOM_FIELD_ENTREPRENEUR",
+      "avancement": "CUSTOM_FIELD_PERCENT_COMPLETE"
+    },
+    "statusIds": {
+      "notStarted": "STATUS_ID_NOT_STARTED",
+      "inProgress": "STATUS_ID_IN_PROGRESS",
+      "completed": "STATUS_ID_COMPLETED",
+      "cancelled": "STATUS_ID_CANCELLED",
+      "deferred": "STATUS_ID_DEFERRED"
+    }
+  },
+  "p6": {
+    "api": "https://example.p6.oraclecloud.com/example/test/p6ws/restapi",
+    "database": "EXAMPLE_DATABASE_NAME",
+    "epsId": "EXAMPLE_EPS_ID",
+    "epsToSync": ["EXAMPLE_EPS_ID"],
+    "udf": {
+      "activity": "WrikeID",
+      "wbs": "WrikeID",
+      "project": "WrikeID",
+      "entrepreneur": "Text 1"
+    },
+    "entrepreneurUdfTypeId": "100",
+    "percentCompleteType": "Physical",
+    "authMode": "authToken"
+  },
+  "app": {
+    "url": "https://localhost:7015"
+  },
+  "limits": {
+    "wrikeWritesPerSecond": 5,
+    "p6BatchSize": 200
+  },
+  "protected": false
+}

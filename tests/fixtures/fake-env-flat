@@ -1,0 +1,13 @@
+# Environment test fixture without sections (single section flat format)
+
+WRIKE_API = https://mock.wrike.com/api/v4
+WRIKE_TOKEN = "fake_wrike_token_123456" # inline comment
+PRIMAVERA_API = 'https://mock.p6.oraclecloud.com/mocktenant/test/p6ws/restapi'
+PRIMAVERA_TOKEN = fake_p6_token_abcdef
+PRIMAVERA_BD = MockDatabase
+PRIMAVERA_EPS_ID = EPS_MOCK_01
+PRIMAVERA_EPS_TO_SYNC = EPS_MOCK_01, EPS_MOCK_02
+PRIMAVERA_UDF_ACTIVITY_ID = UDF_ACT_ID
+PRIMAVERA_UDF_WBS_ID = UDF_WBS_ID
+PRIMAVERA_UDF_PROJECT_ID = UDF_PROJ_ID
+PRIMAVERA_UDF_ENTREPRENEUR_ID = UDF_ENT_ID
