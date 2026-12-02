@@ -66,4 +66,22 @@ Describe 'CLI Dispatcher, Exit Codes and --json Output' {
         $parsed.counts.folders | Should -BeGreaterThan 0
         $parsed.counts.tasks | Should -BeGreaterThan 0
     }
+
+    It 'forwards --root-link to Invoke-CsKitSeed' {
+        Mock Invoke-CsKitSeed -ModuleName CsKit { return [ordered]@{ status = 'ok' } }
+
+        $code = Invoke-CsKit @('seed', '--project', 'ROOT_PROJ', '--direction', 'wrike-to-p6', '--root-link', 'https://www.wrike.com/open.htm?id=123456', '--profile', 'fake', '--no-prompt')
+
+        $code | Should -Be 0
+        Should -Invoke Invoke-CsKitSeed -ModuleName CsKit -Times 1 -ParameterFilter { $RootLink -eq 'https://www.wrike.com/open.htm?id=123456' }
+    }
+
+    It 'forwards --root-link from generate to Invoke-CsKitSeed' {
+        Mock Invoke-CsKitSeed -ModuleName CsKit { return [ordered]@{ status = 'ok' } }
+
+        $code = Invoke-CsKit @('generate', '--project', 'ROOT_GEN', '--direction', 'wrike-to-p6', '--root-link', 'https://www.wrike.com/open.htm?id=123456', '--folders', '2', '--depth', '1', '--tasks', '4', '--deps', '2', '--profile', 'fake', '--no-prompt')
+
+        $code | Should -Be 0
+        Should -Invoke Invoke-CsKitSeed -ModuleName CsKit -Times 1 -ParameterFilter { $RootLink -eq 'https://www.wrike.com/open.htm?id=123456' }
+    }
 }

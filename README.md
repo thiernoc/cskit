@@ -111,8 +111,8 @@ pwsh ./cskit.ps1 doctor --profile dev
 - **`seed`**: Seed a project from a dataset:
 
   ```powershell
-  # Seed Wrike side (Wrike -> P6 flow)
-  pwsh ./cskit.ps1 seed --project MY_TEST --direction wrike-to-p6 --profile dev
+  # Seed Wrike side (Wrike -> P6 flow); requires --root-link <Wrike permalink> or --root-folder-id <Wrike folder ID>
+  pwsh ./cskit.ps1 seed --project MY_TEST --direction wrike-to-p6 --root-link "<Wrike permalink>" --profile dev
 
   # Seed Primavera P6 side (P6 -> Wrike flow)
   pwsh ./cskit.ps1 seed --project MY_TEST --direction p6-to-wrike --profile dev
@@ -123,7 +123,7 @@ pwsh ./cskit.ps1 doctor --profile dev
 
 - **`generate`**: Scale test generator (creates balanced tree and seeds directly):
   ```powershell
-  pwsh ./cskit.ps1 generate --project SCALE_01 --direction wrike-to-p6 --folders 10 --depth 3 --tasks 100 --deps 40 --seed 42 --profile dev
+  pwsh ./cskit.ps1 generate --project SCALE_01 --direction wrike-to-p6 --root-link "<Wrike permalink>" --folders 10 --depth 3 --tasks 100 --deps 40 --seed 42 --profile dev
   ```
 - **`dataset generate`**: Generate dataset file offline without API calls:
   ```powershell

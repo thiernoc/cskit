@@ -59,16 +59,18 @@ custom item types, fields, and UDFs. Prints PASS/WARN/FAIL status.
             }
             'seed' {
                 $text = @"
-Usage: cskit seed --project <name> --direction wrike-to-p6|p6-to-wrike [--dataset <id>] [--dataset-file <file>] [--allow-existing]
+Usage: cskit seed --project <name> --direction wrike-to-p6|p6-to-wrike [--root-link <url> | --root-folder-id <id>] [--dataset <id>] [--dataset-file <file>] [--allow-existing]
 
 Seeds a test project with standard or custom datasets. Refuses non-empty targets unless --allow-existing.
+wrike-to-p6 requires --root-link (Wrike permalink) or --root-folder-id (Wrike folder ID).
 "@
             }
             'generate' {
                 $text = @"
-Usage: cskit generate --project <name> --direction ... --folders <n> --depth <n> --tasks <n> --deps <n> [--seed <int>] [--batch <n>] [--resume]
+Usage: cskit generate --project <name> --direction ... [--root-link <url> | --root-folder-id <id>] --folders <n> --depth <n> --tasks <n> --deps <n> [--seed <int>] [--batch <n>] [--resume]
 
 Directly generates and seeds a balanced, deterministic test hierarchy.
+wrike-to-p6 requires --root-link (Wrike permalink) or --root-folder-id (Wrike folder ID).
 "@
             }
             'dataset' {
@@ -342,7 +344,7 @@ function Invoke-CsKit {
                 $dir = $params['direction']
                 if (-not $dir) { throw "Direction required (--direction wrike-to-p6 | p6-to-wrike)." }
                 $dataset = if ($params['dataset']) { $params['dataset'] } else { 'standard' }
-                $result = Invoke-CsKitSeed -Project $proj -Direction $dir -Dataset $dataset -DatasetFile $params['datasetfile'] -AllowExisting:$params['allowexisting'] -DryRun:$dryRun -NoPrompt:$noPrompt -Config $cfg -WorkDir $workDir -ResumeManifest $params['resume']
+                $result = Invoke-CsKitSeed -Project $proj -Direction $dir -Dataset $dataset -DatasetFile $params['datasetfile'] -RootFolderId $params['rootfolderid'] -RootLink $params['rootlink'] -AllowExisting:$params['allowexisting'] -DryRun:$dryRun -NoPrompt:$noPrompt -Config $cfg -WorkDir $workDir -ResumeManifest $params['resume']
             }
 
             'generate' {
@@ -378,7 +380,7 @@ function Invoke-CsKit {
                     }
                 }
 
-                $result = Invoke-CsKitSeed -Project $proj -Direction $dir -DatasetFile $dsPath -AllowExisting:$params['allowexisting'] -DryRun:$dryRun -NoPrompt:$noPrompt -Config $cfg -WorkDir $workDir
+                $result = Invoke-CsKitSeed -Project $proj -Direction $dir -DatasetFile $dsPath -RootFolderId $params['rootfolderid'] -RootLink $params['rootlink'] -AllowExisting:$params['allowexisting'] -DryRun:$dryRun -NoPrompt:$noPrompt -Config $cfg -WorkDir $workDir
             }
 
             'dataset' {
