@@ -163,7 +163,6 @@ BeforeAll {
         }
         limits = @{
             wrikeWritesPerSecond = 5
-            p6BatchSize = 200
         }
         protected = $false
     }

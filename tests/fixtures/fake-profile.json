@@ -35,8 +35,7 @@
     "url": "https://localhost:7015"
   },
   "limits": {
-    "wrikeWritesPerSecond": 5,
-    "p6BatchSize": 200
+    "wrikeWritesPerSecond": 5
   },
   "protected": false
 }

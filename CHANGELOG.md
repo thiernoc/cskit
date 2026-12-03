@@ -29,7 +29,7 @@ All notable changes to `cskit` will be documented in this file.
   - `undo`: Reversible change log undo engine.
   - `inventory`: Wrike custom item type and link status scanner.
   - `cleanup`: Automated Wrike and P6 teardown.
-  - `report`: Aggregated Markdown and CSV test run reporting.
+  - `report`: Aggregated Markdown test run reporting.
 - **Data & Scenarios:**
   - Standard dataset merged from Wrike and P6 seeds.
   - 55 standardized sync test scenarios (W01–W22, P01–P18, B01–B15).

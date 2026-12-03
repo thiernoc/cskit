@@ -185,7 +185,7 @@ function ConvertTo-CsKitProfileSettings {
         Profile = [ordered]@{
             wrike = [ordered]@{}
             p6 = [ordered]@{ udf = [ordered]@{} }
-            limits = [ordered]@{ wrikeWritesPerSecond = 5; p6BatchSize = 200 }
+            limits = [ordered]@{ wrikeWritesPerSecond = 5 }
             protected = $false
         }
         Secrets = [ordered]@{}
@@ -294,7 +294,6 @@ function Resolve-CsKitConfig {
         }
         limits = [ordered]@{
             wrikeWritesPerSecond = $(if ($profData.limits.wrikeWritesPerSecond) { [int]$profData.limits.wrikeWritesPerSecond } else { 5 })
-            p6BatchSize = $(if ($profData.limits.p6BatchSize) { [int]$profData.limits.p6BatchSize } else { 200 })
         }
         protected = [bool]$profData.protected
     }

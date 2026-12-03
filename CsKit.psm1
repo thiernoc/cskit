@@ -44,7 +44,7 @@ For flat .env files (without section headers), --section is optional.
             }
             'profile' {
                 $text = @"
-Usage: cskit profile <list | show <n> | edit <n> | copy <src> <dst> | remove <n> | export <n> --out <file> | import <file>>
+Usage: cskit profile <list | show <n> | copy <src> <dst> | remove <n> | export <n> --out <file> | import <file>>
 
 Manages environment profiles stored in CSKIT_HOME/profiles/.
 "@
@@ -144,7 +144,7 @@ USAGE:
 
 SETUP COMMANDS:
   init          Wizard to configure or import profiles and discover IDs
-  profile       Manage connection profiles (list, show, edit, copy, remove, export, import)
+  profile       Manage connection profiles (list, show, copy, remove, export, import)
   doctor        Health check of environment, credentials and APIs
 
 WORK COMMANDS:
@@ -157,7 +157,7 @@ WORK COMMANDS:
   undo          Undo applied changes using a change log
   inventory     Scan and classify tasks by item type and link status
   cleanup       Remove test project items on Wrike or P6 side
-  report        Compile test results into Markdown and CSV summary
+  report        Compile test results into a Markdown summary
 
 GLOBAL OPTIONS:
   --profile <name>         Profile to load from CSKIT_HOME
@@ -256,7 +256,7 @@ function Invoke-CsKit {
                     wrike = [ordered]@{ api = 'https://www.wrike.com/api/v4'; itemTypeTitle = ''; itemTypeIds = @(); fieldIds = [ordered]@{}; statusIds = [ordered]@{} }
                     p6 = [ordered]@{ api = ''; database = ''; epsId = ''; epsToSync = @(); udf = [ordered]@{}; entrepreneurUdfTypeId = ''; percentCompleteType = 'Physical'; authMode = 'authToken' }
                     app = [ordered]@{ url = 'https://localhost:7015' }
-                    limits = [ordered]@{ wrikeWritesPerSecond = 5; p6BatchSize = 200 }
+                    limits = [ordered]@{ wrikeWritesPerSecond = 5 }
                     protected = $false
                 }
                 $secretsData = [ordered]@{}
