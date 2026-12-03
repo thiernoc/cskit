@@ -18,9 +18,8 @@ param(
 $scriptDir = $PSScriptRoot
 $modulePath = Join-Path $scriptDir 'CsKit.psd1'
 
-if (-not (Get-Module -Name CsKit)) {
-    Import-Module $modulePath -Force -DisableNameChecking
-}
+# Reload so a CsKit already loaded in this session is not reused.
+Import-Module $modulePath -Force -DisableNameChecking
 
 $code = Invoke-CsKit @CommandArgs
 exit $code

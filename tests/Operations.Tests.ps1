@@ -600,3 +600,42 @@ Describe 'Regression tests: Read-only $PID automatic variable safety' {
         $PID | Should -Be $beforePid
     }
 }
+
+Describe 'Seed Wrike task dates' {
+    BeforeAll {
+        $script:OriginalCskitHome = $env:CSKIT_HOME
+        $script:SeedDatesDir = Join-Path ([System.IO.Path]::GetTempPath()) ("cskit-dates-" + [System.Guid]::NewGuid().ToString())
+        $env:CSKIT_HOME = $script:SeedDatesDir
+
+        Mock -ModuleName CsKit -CommandName Connect-P6Client -MockWith { }
+        Mock -ModuleName CsKit -CommandName Initialize-WrikeClient -MockWith { }
+        Mock -ModuleName CsKit -CommandName Resolve-WrikeRootFolder -MockWith { return 'ROOT_FOLDER' }
+        Mock -ModuleName CsKit -CommandName Get-WrikeFolderInfo -MockWith {
+            param($FolderId)
+            return [pscustomobject]@{ Id = $FolderId; Title = 'SEED_DATES_PROJ'; ChildFolderCount = 0; TaskCount = 0 }
+        }
+        Mock -ModuleName CsKit -CommandName Get-WrikeItemTypeId -MockWith { return 'ITEM_TYPE_01' }
+    }
+
+    AfterAll {
+        $env:CSKIT_HOME = $script:OriginalCskitHome
+        if (Test-Path -LiteralPath $script:SeedDatesDir) {
+            Remove-Item -LiteralPath $script:SeedDatesDir -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+
+    It 'sends start and due for a start + durationDays task (T036)' {
+        $script:MockWrikeCalls.Clear()
+        $dataset = Get-Content -Raw -LiteralPath (Join-Path (Split-Path $PSScriptRoot -Parent) 'datasets\standard.json') | ConvertFrom-Json
+        $t36 = $dataset.tasks | Where-Object { $_.key -eq 'T036' }
+
+        $res = Invoke-CsKitSeed -Project 'SEED_DATES_PROJ' -Direction 'wrike-to-p6' -Config $script:TestConfig -WorkDir $script:SeedDatesDir -NoPrompt
+        $res.status | Should -Be 'ok'
+
+        $call = $script:MockWrikeCalls | Where-Object { $_.Path -like '/folders/*/tasks' -and $_.Body.title -eq $t36.title } | Select-Object -Last 1
+        $dates = $call.Body.dates | ConvertFrom-Json
+        $dates.start | Should -Not -BeNullOrEmpty
+        $dates.due | Should -Not -BeNullOrEmpty
+        ([datetime]$dates.due - [datetime]$dates.start).Days | Should -Be $t36.dates.durationDays
+    }
+}

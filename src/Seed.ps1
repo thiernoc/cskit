@@ -113,6 +113,7 @@ function Invoke-CsKitSeed {
                 if ($null -ne $t.dates.startOffset) { $datesObj.start = $baseDate.AddDays([int]$t.dates.startOffset).ToString('yyyy-MM-dd') }
                 if ($null -ne $t.dates.dueOffset) { $datesObj.due = $baseDate.AddDays([int]$t.dates.dueOffset).ToString('yyyy-MM-dd') }
                 elseif ($null -ne $t.dates.finishOffset) { $datesObj.due = $baseDate.AddDays([int]$t.dates.finishOffset).ToString('yyyy-MM-dd') }
+                elseif ($null -ne $t.dates.startOffset -and $null -ne $t.dates.durationDays) { $datesObj.due = $baseDate.AddDays([int]$t.dates.startOffset + [int]$t.dates.durationDays).ToString('yyyy-MM-dd') }
                 if ($datesObj.type -eq 'Milestone' -and $datesObj.due -and -not $datesObj.start) { $datesObj.start = $datesObj.due }
                 if ($t.dates.workOnWeekends) { $datesObj.workOnWeekends = $true }
                 if ($datesObj.type -ne 'Backlog') { $body['dates'] = (J $datesObj) }
