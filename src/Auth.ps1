@@ -229,12 +229,13 @@ function Resolve-CsKitConfig {
     $profSecrets = @{}
     if ($ProfileName) {
         $cskitHome = Get-CsKitHome
-        $pPath = if (Test-Path -LiteralPath $ProfileName) { (Resolve-Path -LiteralPath $ProfileName).Path }
-                 elseif (Test-Path -LiteralPath "$ProfileName.json") { (Resolve-Path -LiteralPath "$ProfileName.json").Path }
+        $pPath = if (Test-Path -LiteralPath $ProfileName -PathType Leaf) { (Resolve-Path -LiteralPath $ProfileName).Path }
+                 elseif (Test-Path -LiteralPath "$ProfileName.json" -PathType Leaf) { (Resolve-Path -LiteralPath "$ProfileName.json").Path }
                  else { Join-Path (Join-Path $cskitHome 'profiles') "$ProfileName.json" }
-        if (Test-Path -LiteralPath $pPath) {
-            $profData = Get-Content -LiteralPath $pPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        if (-not (Test-Path -LiteralPath $pPath -PathType Leaf)) {
+            throw "Profile '$ProfileName' not found: $pPath"
         }
+        $profData = Get-Content -LiteralPath $pPath -Raw -Encoding UTF8 | ConvertFrom-Json
         $profNameOnly = [System.IO.Path]::GetFileNameWithoutExtension($pPath)
         $profSecrets = Get-CsKitSecret -ProfileName $profNameOnly
     }

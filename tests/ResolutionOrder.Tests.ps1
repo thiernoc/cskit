@@ -41,3 +41,32 @@ Describe 'Configuration and credentials resolution order' {
         $mapped.Secrets['p6.token'] | Should -Be 'p6_dev_456'
     }
 }
+
+Describe 'Profile lookup for --profile' {
+    BeforeAll {
+        $script:savedCskitHome = $env:CSKIT_HOME
+        $env:CSKIT_HOME = Join-Path $TestDrive 'home'
+        New-Item -ItemType Directory -Path (Join-Path $env:CSKIT_HOME 'profiles') -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $env:CSKIT_HOME 'profiles/shadowed.json') -Value '{ "p6": { "database": "ShadowedDB" } }' -Encoding UTF8
+    }
+
+    AfterAll {
+        $env:CSKIT_HOME = $script:savedCskitHome
+    }
+
+    It 'throws when the named profile does not exist' {
+        { Resolve-CsKitConfig -ProfileName 'no-such-profile' -NoPrompt } | Should -Throw
+    }
+
+    It 'loads the profile when a directory with the same name exists in the current location' {
+        $cwd = Join-Path $TestDrive 'cwd'
+        New-Item -ItemType Directory -Path (Join-Path $cwd 'shadowed') -Force | Out-Null
+        Push-Location -LiteralPath $cwd
+        try {
+            $cfg = Resolve-CsKitConfig -ProfileName 'shadowed' -NoPrompt
+        } finally {
+            Pop-Location
+        }
+        $cfg.p6.database | Should -Be 'ShadowedDB'
+    }
+}

@@ -84,4 +84,18 @@ Describe 'CLI Dispatcher, Exit Codes and --json Output' {
         $code | Should -Be 0
         Should -Invoke Invoke-CsKitSeed -ModuleName CsKit -Times 1 -ParameterFilter { $RootLink -eq 'https://www.wrike.com/open.htm?id=123456' }
     }
+
+    It 'returns exit code 1 and names the unknown option before resolving config' {
+        $oldOut = [Console]::Out
+        $sw = [System.IO.StringWriter]::new()
+        [Console]::SetOut($sw)
+        try {
+            $code = Invoke-CsKit @('generate', '--project', 'TYPO_PROJ', '--direction', 'wrike-to-p6', '--profil', 'fake', '--no-prompt', '--json')
+        } finally {
+            [Console]::SetOut($oldOut)
+        }
+
+        $code | Should -Be 1
+        ($sw.ToString().Trim() | ConvertFrom-Json).error | Should -Match 'Unknown option\(s\): --profil'
+    }
 }

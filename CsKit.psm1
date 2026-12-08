@@ -191,11 +191,21 @@ function Invoke-CsKit {
     $command = $ArgsList[0]
     $params = @{}
     $positional = [System.Collections.Generic.List[string]]::new()
+    # Normalized option keys (lowercase, dashes removed).
+    $knownOptions = @(
+        'json', 'verbose', 'log', 'dryrun', 'yes', 'noprompt', 'profile', 'credentials', 'section', 'workdir', 'help', 'h',
+        'name', 'fromenv', 'file', 'out', 'project', 'direction', 'dataset', 'datasetfile', 'rootlink', 'rootfolderid',
+        'allowexisting', 'allowdeletes', 'allowoverlap', 'resume', 'batch', 'folders', 'depth', 'tasks', 'deps', 'seed',
+        'mix', 'count', 'side', 'plan', 'candidates', 'fetch', 'manifest', 'force', 'change', 'id', 'list', 'pack', 'round',
+        'space', 'allspaces', 'all'
+    )
+    $unknownOptions = [System.Collections.Generic.List[string]]::new()
 
     for ($i = 1; $i -lt $ArgsList.Count; $i++) {
         $arg = $ArgsList[$i]
         if ($arg -match '^--?([A-Za-z0-9_-]+)(?:=(.*))?$') {
             $key = $Matches[1].ToLower().Replace('-', '')
+            if ($key -notin $knownOptions) { $unknownOptions.Add($arg) }
             $inlineVal = $Matches[2]
             if ($null -ne $inlineVal) {
                 $params[$key] = $inlineVal
@@ -227,6 +237,17 @@ function Invoke-CsKit {
     if ($params['help'] -or $params['h']) {
         Show-CsKitHelp -Subcommand $command
         return 0
+    }
+
+    if ($unknownOptions.Count -gt 0) {
+        $msg = "Unknown option(s): $($unknownOptions -join ', '). Run 'cskit $command --help' for valid options."
+        if ($jsonMode) {
+            Format-CsKitJson @{ status = 'error'; error = $msg; exitCode = 1 }
+        } else {
+            Write-CsKitErr "Error: $msg"
+        }
+        Set-CsKitExitCode 1
+        return 1
     }
 
     # Resolve config for commands that need it
