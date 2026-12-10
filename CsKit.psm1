@@ -67,7 +67,7 @@ wrike-to-p6 requires --root-link (Wrike permalink) or --root-folder-id (Wrike fo
             }
             'generate' {
                 $text = @"
-Usage: cskit generate --project <name> --direction ... [--root-link <url> | --root-folder-id <id>] --folders <n> --depth <n> --tasks <n> --deps <n> [--seed <int>] [--batch <n>] [--resume]
+Usage: cskit generate --project <name> --direction ... [--root-link <url> | --root-folder-id <id>] --folders <n> --depth <n> --tasks <n> --deps <n> [--seed <int>] [--dep-cluster <n>] [--batch <n>] [--resume]
 
 Directly generates and seeds a balanced, deterministic test hierarchy.
 wrike-to-p6 requires --root-link (Wrike permalink) or --root-folder-id (Wrike folder ID).
@@ -75,7 +75,7 @@ wrike-to-p6 requires --root-link (Wrike permalink) or --root-folder-id (Wrike fo
             }
             'dataset' {
                 $text = @"
-Usage: cskit dataset generate --out <file> --folders <n> --depth <n> --tasks <n> --deps <n> [--seed <int>] [--mix <spec>]
+Usage: cskit dataset generate --out <file> --folders <n> --depth <n> --tasks <n> --deps <n> [--seed <int>] [--dep-cluster <n>] [--mix <spec>]
 
 Generates a standalone dataset JSON file without making any API calls.
 "@
@@ -196,7 +196,7 @@ function Invoke-CsKit {
         'json', 'verbose', 'log', 'dryrun', 'yes', 'noprompt', 'profile', 'credentials', 'section', 'workdir', 'help', 'h',
         'name', 'fromenv', 'file', 'out', 'project', 'direction', 'dataset', 'datasetfile', 'rootlink', 'rootfolderid',
         'allowexisting', 'allowdeletes', 'allowoverlap', 'resume', 'batch', 'folders', 'depth', 'tasks', 'deps', 'seed',
-        'mix', 'count', 'side', 'plan', 'candidates', 'fetch', 'manifest', 'force', 'change', 'id', 'list', 'pack', 'round',
+        'mix', 'depcluster', 'count', 'side', 'plan', 'candidates', 'fetch', 'manifest', 'force', 'change', 'id', 'list', 'pack', 'round',
         'space', 'allspaces', 'all'
     )
     $unknownOptions = [System.Collections.Generic.List[string]]::new()
@@ -390,7 +390,8 @@ function Invoke-CsKit {
                 }
 
                 # Generate scale dataset in memory and seed it
-                $scaleDs = New-CsKitScaleDataset -Folders $f -Depth $d -Tasks $t -Deps $deps -Seed $seedVal -MixSpec $params['mix'] -ProjectName $proj
+                $depCluster = if ($params.ContainsKey('depcluster') -and "$($params['depcluster'])" -ne '') { [int]$params['depcluster'] } else { 50 }
+                $scaleDs = New-CsKitScaleDataset -Folders $f -Depth $d -Tasks $t -Deps $deps -Seed $seedVal -MixSpec $params['mix'] -ProjectName $proj -DepCluster $depCluster
                 $ctx = Initialize-CsKitRunContext -Project $proj -WorkDir $workDir -Config $cfg -Direction $dir
                 $dsPath = if ($params['out']) { [System.IO.Path]::GetFullPath($params['out']) } else { Join-Path $ctx.RunDir 'generated-dataset.json' }
                 Set-Content -LiteralPath $dsPath -Value ($scaleDs | ConvertTo-Json -Depth 10) -Encoding UTF8
@@ -416,7 +417,8 @@ function Invoke-CsKit {
                     $deps = if ($params['deps']) { [int]$params['deps'] } else { 10 }
                     $seedVal = if ($params['seed']) { [int]$params['seed'] } else { 42 }
 
-                    Export-CsKitDatasetFile -OutFile $out -Folders $f -Depth $d -Tasks $t -Deps $deps -Seed $seedVal -MixSpec $params['mix'] -ProjectName $projName
+                    $depCluster = if ($params.ContainsKey('depcluster') -and "$($params['depcluster'])" -ne '') { [int]$params['depcluster'] } else { 50 }
+                    Export-CsKitDatasetFile -OutFile $out -Folders $f -Depth $d -Tasks $t -Deps $deps -Seed $seedVal -MixSpec $params['mix'] -ProjectName $projName -DepCluster $depCluster
                     $result = [ordered]@{ status = 'ok'; outFile = $out; folders = $f; tasks = $t; deps = $deps }
                 } else {
                     throw "Unknown dataset action '$sub'."

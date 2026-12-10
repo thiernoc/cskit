@@ -26,7 +26,8 @@ function New-CsKitScaleDataset {
         [int]$Seed = 42,
         [string]$MixSpec,
         [string]$BaseDate = '2026-11-30',
-        [string]$ProjectName = 'ScaleProject'
+        [string]$ProjectName = 'ScaleProject',
+        [int]$DepCluster = 50
     )
     $rng = [System.Random]::new($Seed)
 
@@ -247,7 +248,15 @@ function New-CsKitScaleDataset {
 
     # 3. Build Dependencies (GUARANTEED ACYCLIC by ordering $predIdx < $succIdx)
     $depList = [System.Collections.Generic.List[object]]::new()
-    $totalDeps = [math]::Min($Deps, [int](($totalTasks * ($totalTasks - 1)) / 2))
+    # Dependencies only link tasks inside the same block of $clusterSize consecutive tasks.
+    # DepCluster <= 1 means one block = all tasks, which reproduces the legacy output exactly.
+    $clusterSize = if ($DepCluster -gt 1) { $DepCluster } else { $totalTasks }
+    $maxPossible = [long]0
+    for ($blockStart = 0; $blockStart -lt $totalTasks; $blockStart += $clusterSize) {
+        $blockLen = [long][math]::Min($clusterSize, $totalTasks - $blockStart)
+        $maxPossible += [long]($blockLen * ($blockLen - 1) / 2)
+    }
+    $totalDeps = [int][math]::Min([long]$Deps, $maxPossible)
     $createdPairs = [System.Collections.Generic.HashSet[string]]::new()
 
     $relTypes = @('FinishToStart', 'FinishToStart', 'FinishToStart', 'StartToStart', 'FinishToFinish', 'StartToFinish')
@@ -255,6 +264,7 @@ function New-CsKitScaleDataset {
 
     # Primary linear chain on subsets of tasks
     for ($i = 0; $i -lt [math]::Min($totalDeps, $totalTasks - 1); $i++) {
+        if ([math]::Floor($i / $clusterSize) -ne [math]::Floor(($i + 1) / $clusterSize)) { continue }
         $p = $taskList[$i].key
         $s = $taskList[$i + 1].key
         $pairKey = "$p->$s"
@@ -275,7 +285,9 @@ function New-CsKitScaleDataset {
     # Extra acyclic dependencies ($pIdx < $sIdx)
     while ($depList.Count -lt $totalDeps) {
         $pIdx = $rng.Next(0, $totalTasks - 1)
-        $sIdx = $rng.Next($pIdx + 1, $totalTasks)
+        $blockEnd = [int][math]::Min($totalTasks, ([math]::Floor($pIdx / $clusterSize) + 1) * $clusterSize)
+        if ($pIdx + 1 -ge $blockEnd) { continue }
+        $sIdx = $rng.Next($pIdx + 1, $blockEnd)
         $p = $taskList[$pIdx].key
         $s = $taskList[$sIdx].key
         $pairKey = "$p->$s"
@@ -315,9 +327,10 @@ function Export-CsKitDatasetFile {
         [Parameter(Mandatory)][int]$Deps,
         [int]$Seed = 42,
         [string]$MixSpec,
-        [string]$ProjectName = 'ScaleProject'
+        [string]$ProjectName = 'ScaleProject',
+        [int]$DepCluster = 50
     )
-    $ds = New-CsKitScaleDataset -Folders $Folders -Depth $Depth -Tasks $Tasks -Deps $Deps -Seed $Seed -MixSpec $MixSpec -ProjectName $ProjectName
+    $ds = New-CsKitScaleDataset -Folders $Folders -Depth $Depth -Tasks $Tasks -Deps $Deps -Seed $Seed -MixSpec $MixSpec -ProjectName $ProjectName -DepCluster $DepCluster
     Test-CsKitJson -Object $ds -Kind 'dataset' -FilePath $OutFile
 
     $parent = [System.IO.Path]::GetDirectoryName([System.IO.Path]::GetFullPath($OutFile))

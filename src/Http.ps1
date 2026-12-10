@@ -29,9 +29,11 @@ function Invoke-CsKitRest {
                 if ($ContentType) { $params['ContentType'] = $ContentType }
             }
 
+            $callSw = [System.Diagnostics.Stopwatch]::StartNew()
             $response = Invoke-RestMethod @params
             if ($Method -ne 'GET' -and $DelayMs -gt 0) {
-                Start-Sleep -Milliseconds $DelayMs
+                $remainMs = $DelayMs - [int]$callSw.ElapsedMilliseconds
+                if ($remainMs -gt 0) { Start-Sleep -Milliseconds $remainMs }
             }
             return $response
         } catch {

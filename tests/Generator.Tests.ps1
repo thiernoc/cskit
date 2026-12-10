@@ -101,4 +101,27 @@ Describe 'Scale generator and acyclic dependencies' {
         # If visited == total tasks, graph has NO CYCLES!
         $visited | Should -Be @($ds.tasks).Count
     }
+
+    It 'keeps every dependency inside its cluster (default 50)' {
+        $ds = New-CsKitScaleDataset -Folders 6 -Depth 2 -Tasks 300 -Deps 400 -Seed 7
+        $idx = @{}
+        $pos = 0
+        foreach ($t in $ds.tasks) { $idx[$t.key] = $pos; $pos++ }
+        @($ds.dependencies).Count | Should -Be 400
+        foreach ($d in $ds.dependencies) {
+            $p = $idx[$d.pred]
+            $s = $idx[$d.succ]
+            $p | Should -BeLessThan $s
+            [math]::Floor($p / 50) | Should -Be ([math]::Floor($s / 50))
+        }
+    }
+
+    It 'DepCluster 0 reproduces the legacy single chain' {
+        $ds = New-CsKitScaleDataset -Folders 6 -Depth 2 -Tasks 300 -Deps 200 -Seed 7 -DepCluster 0
+        $keys = @($ds.tasks | ForEach-Object key)
+        for ($k = 0; $k -lt 200; $k++) {
+            $ds.dependencies[$k].pred | Should -Be $keys[$k]
+            $ds.dependencies[$k].succ | Should -Be $keys[$k + 1]
+        }
+    }
 }

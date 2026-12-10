@@ -168,7 +168,13 @@ function Invoke-CsKitSeed {
                         $counts.dependencies++
                         Write-CsKitVerboseMessage "Created dependency $predKey -> $succKey ($relType)"
                     } catch {
-                        $manifest.errors += "Dependency ${predKey}->${succKey}: $($_.Exception.Message)"
+                        $depErr = $_.Exception
+                        if ($depErr.Data['StatusCode'] -eq 403 -and (Find-WrikeDependency -PredecessorId $predId -SuccessorId $sid)) {
+                            $counts.dependencies++
+                            Write-CsKitWarn "Dependency $predKey -> $succKey returned 403 but already exists (an earlier retried attempt succeeded); counted as created."
+                        } else {
+                            $manifest.errors += "Dependency ${predKey}->${succKey}: $($depErr.Message)"
+                        }
                     }
                 }
             }
