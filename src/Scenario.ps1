@@ -212,7 +212,7 @@ function Invoke-CsKitOperation {
                 'addDependency' {
                     $p = Resolve-WrikeKey $op.pred
                     $s = Resolve-WrikeKey $op.succ
-                    $r = Invoke-WrikeApi POST "/tasks/$s/dependencies" @{ predecessorId = $p; relationType = $op.type }
+                    $r = Invoke-WrikeApi POST "/tasks/$s/dependencies" @{ predecessorId = $p; relationType = (ConvertTo-WrikeRelationType $op.type) }
                     $e.ids['dependency'] = $r.data[0].id; $e.ids['pred'] = $p; $e.ids['succ'] = $s
                 }
                 'deleteDependency' {
@@ -230,12 +230,12 @@ function Invoke-CsKitOperation {
                     if (-not $d) { throw "Dependency $p -> $s not found in Wrike." }
                     $e.ids['pred'] = $p; $e.ids['succ'] = $s; $e.before = @{ relationType = $d.relationType }
                     try {
-                        Invoke-WrikeApi PUT "/dependencies/$($d.id)" @{ relationType = $op.type } | Out-Null
+                        Invoke-WrikeApi PUT "/dependencies/$($d.id)" @{ relationType = (ConvertTo-WrikeRelationType $op.type) } | Out-Null
                     } catch {
                         Invoke-WrikeApi DELETE "/dependencies/$($d.id)" $null | Out-Null
-                        Invoke-WrikeApi POST "/tasks/$s/dependencies" @{ predecessorId = $p; relationType = $op.type } | Out-Null
+                        Invoke-WrikeApi POST "/tasks/$s/dependencies" @{ predecessorId = $p; relationType = (ConvertTo-WrikeRelationType $op.type) } | Out-Null
                     }
-                    $e.after = @{ relationType = $op.type }
+                    $e.after = @{ relationType = (ConvertTo-WrikeRelationType $op.type) }
                 }
                 'makeSubtask' {
                     $id = Resolve-WrikeKey $op.task
@@ -360,7 +360,7 @@ function Invoke-CsKitOperation {
                     $p = Resolve-P6Key $op.pred 'activity'
                     $s = Resolve-P6Key $op.succ 'activity'
                     $lagVal = if ($null -ne $op.lagHours) { [double]$op.lagHours } elseif ($null -ne $op.lag) { [double]$op.lag } else { 0 }
-                    $n = [ordered]@{ PredecessorActivityObjectId = $p; SuccessorActivityObjectId = $s; Type = $op.type; Lag = $lagVal }
+                    $n = [ordered]@{ PredecessorActivityObjectId = $p; SuccessorActivityObjectId = $s; Type = (ConvertTo-P6RelationType $op.type); Lag = $lagVal }
                     $r = Invoke-P6Api POST '/relationship' $n
                     $oid = Get-NewObjectId $r
                     $e.ids['relationship'] = $oid; $e.after = $n
@@ -390,10 +390,10 @@ function Invoke-CsKitOperation {
                     if (-not $r) { throw "Relationship $p -> $s not found in P6." }
                     $e.ids['relationship'] = [long]$r.ObjectId; $e.before = @{ Type = $r.Type; Lag = $r.Lag }
                     try {
-                        Invoke-P6Api PUT '/relationship' @{ ObjectId = [long]$r.ObjectId; Type = $op.type } | Out-Null
+                        Invoke-P6Api PUT '/relationship' @{ ObjectId = [long]$r.ObjectId; Type = (ConvertTo-P6RelationType $op.type) } | Out-Null
                     } catch {
                         Invoke-P6Api DELETE "/relationship?ObjectId=$($r.ObjectId)" $null | Out-Null
-                        Invoke-P6Api POST '/relationship' @{ PredecessorActivityObjectId = $p; SuccessorActivityObjectId = $s; Type = $op.type; Lag = [double]$r.Lag } | Out-Null
+                        Invoke-P6Api POST '/relationship' @{ PredecessorActivityObjectId = $p; SuccessorActivityObjectId = $s; Type = (ConvertTo-P6RelationType $op.type); Lag = [double]$r.Lag } | Out-Null
                     }
                     $e.after = @{ Type = $op.type }
                 }

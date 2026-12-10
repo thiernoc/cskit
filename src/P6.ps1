@@ -176,6 +176,18 @@ function Find-P6ProjectByWrikeRoot {
     return $null
 }
 
+function ConvertTo-P6RelationType {
+    param([Parameter(Mandatory)][string]$Type)
+    $k = ($Type -replace '[\s_-]', '').ToLowerInvariant()
+    switch ($k) {
+        { $_ -in 'finishtostart', 'fs' } { return 'Finish to Start' }
+        { $_ -in 'finishtofinish', 'ff' } { return 'Finish to Finish' }
+        { $_ -in 'starttostart', 'ss' } { return 'Start to Start' }
+        { $_ -in 'starttofinish', 'sf' } { return 'Start to Finish' }
+    }
+    throw "Unknown relation type '$Type'. Expected FS/FF/SS/SF, 'Finish to Start' or 'FinishToStart'."
+}
+
 function Remove-P6Batch {
     param(
         [Parameter(Mandatory)][string]$Entity,

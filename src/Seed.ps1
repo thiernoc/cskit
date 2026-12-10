@@ -163,6 +163,7 @@ function Invoke-CsKitSeed {
                     $predId = $taskMap[$predKey]
                     $sid = $taskMap[$succKey]
                     try {
+                        $relType = ConvertTo-WrikeRelationType $relType
                         Invoke-WrikeApi POST "/tasks/$sid/dependencies" @{ predecessorId = $predId; relationType = $relType } | Out-Null
                         $counts.dependencies++
                         Write-CsKitVerboseMessage "Created dependency $predKey -> $succKey ($relType)"
@@ -300,6 +301,7 @@ function Invoke-CsKitSeed {
                     $p = $actMap[$predKey]
                     $s = $actMap[$succKey]
                     try {
+                        $relType = ConvertTo-P6RelationType $relType
                         Invoke-P6Api POST '/relationship' @{ PredecessorActivityObjectId = $p; SuccessorActivityObjectId = $s; Type = $relType; Lag = $lag } | Out-Null
                         $counts.dependencies++
                         Write-CsKitVerboseMessage "Created relationship $predKey -> $succKey ($relType)"

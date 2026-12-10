@@ -65,7 +65,7 @@ function Invoke-CsKitDoctor {
             $found = $false
             if ($Config.wrike.itemTypeIds) {
                 foreach ($id in $Config.wrike.itemTypeIds) {
-                    if ($types | Where-Object { $_.id -eq $id }) { $found = $true; break }
+                    if ($types | Where-Object { $_.id -ceq $id }) { $found = $true; break }
                 }
             }
             if (-not $found -and $Config.wrike.itemTypeTitle) {

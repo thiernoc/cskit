@@ -138,13 +138,13 @@ function Invoke-CsKitInventory {
             $hasLink = $false
             if ($t.customFields) {
                 foreach ($cf in $t.customFields) {
-                    if ($linkFieldIds -contains $cf.id -and $cf.value) {
+                    if ($linkFieldIds -ccontains $cf.id -and $cf.value) {
                         $hasLink = $true; break
                     }
                 }
             }
 
-            $classification = if ($activeItemType -and $t.customItemTypeId -eq $activeItemType) { 'converted' }
+            $classification = if ($activeItemType -and $t.customItemTypeId -ceq $activeItemType) { 'converted' }
                               elseif (-not $t.customItemTypeId -and $hasLink) { 'empty-linked' }
                               elseif (-not $t.customItemTypeId) { 'empty-unlinked' }
                               else { 'other' }

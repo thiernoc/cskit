@@ -200,6 +200,18 @@ function New-WrikeTaskItem {
     return $id
 }
 
+function ConvertTo-WrikeRelationType {
+    param([Parameter(Mandatory)][string]$Type)
+    $k = ($Type -replace '[\s_-]', '').ToLowerInvariant()
+    switch ($k) {
+        { $_ -in 'finishtostart', 'fs' } { return 'FinishToStart' }
+        { $_ -in 'finishtofinish', 'ff' } { return 'FinishToFinish' }
+        { $_ -in 'starttostart', 'ss' } { return 'StartToStart' }
+        { $_ -in 'starttofinish', 'sf' } { return 'StartToFinish' }
+    }
+    throw "Unknown relation type '$Type'. Expected FS/FF/SS/SF, 'Finish to Start' or 'FinishToStart'."
+}
+
 function Find-WrikeDependency {
     param(
         [Parameter(Mandatory)][string]$PredecessorId,

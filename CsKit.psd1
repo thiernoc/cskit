@@ -19,6 +19,8 @@
         'ConvertFrom-CsKitMixSpec',
         'ConvertTo-CsKitProfileSettings',
         'ConvertTo-P6Date',
+        'ConvertTo-P6RelationType',
+        'ConvertTo-WrikeRelationType',
         'Copy-CsKitProfile',
         'Export-CsKitDatasetFile',
         'Export-CsKitProfile',
