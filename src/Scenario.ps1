@@ -597,12 +597,13 @@ function Invoke-CsKitScenario {
     if ($needsWrike) {
         Initialize-WrikeClient -ApiBase $Config.wrike.api -Token $Config.wrike.token -WritesPerSecond $Config.limits.wrikeWritesPerSecond
     }
-    if ($needsP6) {
+    $needsP6Links = $needsP6 -or ($manifest.direction -eq 'p6-to-wrike')
+    if ($needsP6Links) {
         Connect-P6Client -ApiBase $Config.p6.api -Token $Config.p6.token -Database $Config.p6.database -AuthMode $Config.p6.authMode
     }
 
     # Resolve P6 project links
-    $p6Oid = [long]$manifest.p6ProjectObjectId
+    $p6Oid = if ($needsP6Links) { Resolve-CsKitP6ProjectOid -Manifest $manifest } else { [long]0 }
     $p6Links = if ($p6Oid -gt 0) { Get-P6ProjectLinks -ProjectObjectId $p6Oid } else { $null }
 
     # Setup key resolution functions

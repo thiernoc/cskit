@@ -18,7 +18,7 @@ function Invoke-CsKitCheck {
     Initialize-WrikeClient -ApiBase $Config.wrike.api -Token $Config.wrike.token -WritesPerSecond $Config.limits.wrikeWritesPerSecond
     Connect-P6Client -ApiBase $Config.p6.api -Token $Config.p6.token -Database $Config.p6.database -AuthMode $Config.p6.authMode
 
-    $p6Oid = [long]$manifest.p6ProjectObjectId
+    $p6Oid = Resolve-CsKitP6ProjectOid -Manifest $manifest
     $p6Links = if ($p6Oid -gt 0) { Get-P6ProjectLinks -ProjectObjectId $p6Oid } else { $null }
 
     $rows = [System.Collections.Generic.List[object]]::new()

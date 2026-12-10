@@ -188,6 +188,20 @@ function ConvertTo-P6RelationType {
     throw "Unknown relation type '$Type'. Expected FS/FF/SS/SF, 'Finish to Start' or 'FinishToStart'."
 }
 
+function Resolve-CsKitP6ProjectOid {
+    param([Parameter(Mandatory)]$Manifest)
+    if ($Manifest.p6ProjectObjectId) { return [long]$Manifest.p6ProjectObjectId }
+    if ($Manifest.wrikeRootId) {
+        $p = Find-P6ProjectByWrikeRoot -RootId "$($Manifest.wrikeRootId)"
+        if ($p) {
+            Write-CsKitInfo "Resolved P6 project '$($p.Name)' (ObjectId $($p.ObjectId)) from Wrike root $($Manifest.wrikeRootId)."
+            return [long]$p.ObjectId
+        }
+        Write-CsKitWarn "No P6 project is linked to Wrike root $($Manifest.wrikeRootId) yet (has the CalendarSync transfer run?)."
+    }
+    return [long]0
+}
+
 function Remove-P6Batch {
     param(
         [Parameter(Mandatory)][string]$Entity,
