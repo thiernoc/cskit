@@ -39,7 +39,8 @@
   },
   "limits": {
     "wrikeWritesPerSecond": 5,
-    "wrikeConcurrency": 4
+    "wrikeConcurrency": 4,
+    "wrikeBatchSize": 100
   },
   "protected": false
 }

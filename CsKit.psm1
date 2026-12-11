@@ -365,7 +365,7 @@ function Invoke-CsKit {
                 $dir = $params['direction']
                 if (-not $dir) { throw "Direction required (--direction wrike-to-p6 | p6-to-wrike)." }
                 $dataset = if ($params['dataset']) { $params['dataset'] } else { 'standard' }
-                $batchSize = 100
+                $batchSize = -1
                 if ($params.ContainsKey('nobatch')) { $batchSize = 0 }
                 elseif ($params.ContainsKey('batch')) { $batchSize = if ($params['batch'] -is [bool]) { 100 } else { [Math]::Min(100, [Math]::Max(1, [int]$params['batch'])) } }
                 $result = Invoke-CsKitSeed -Project $proj -Direction $dir -Dataset $dataset -DatasetFile $params['datasetfile'] -RootFolderId $params['rootfolderid'] -RootLink $params['rootlink'] -AllowExisting:$params['allowexisting'] -DryRun:$dryRun -NoPrompt:$noPrompt -Config $cfg -WorkDir $workDir -ResumeManifest $params['resume'] -Batch $batchSize
@@ -405,7 +405,7 @@ function Invoke-CsKit {
                     }
                 }
 
-                $batchSize = 100
+                $batchSize = -1
                 if ($params.ContainsKey('nobatch')) { $batchSize = 0 }
                 elseif ($params.ContainsKey('batch')) { $batchSize = if ($params['batch'] -is [bool]) { 100 } else { [Math]::Min(100, [Math]::Max(1, [int]$params['batch'])) } }
                 $result = Invoke-CsKitSeed -Project $proj -Direction $dir -DatasetFile $dsPath -RootFolderId $params['rootfolderid'] -RootLink $params['rootlink'] -AllowExisting:$params['allowexisting'] -DryRun:$dryRun -NoPrompt:$noPrompt -Config $cfg -WorkDir $workDir -Batch $batchSize

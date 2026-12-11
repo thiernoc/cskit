@@ -85,6 +85,7 @@
         'Remove-CsKitProfile',
         'Remove-P6Batch',
         'Resolve-CsKitConfig',
+        'Resolve-CsKitBatchSize',
         'Resolve-CsKitP6ProjectOid',
         'Resolve-CsKitProjectName',
         'Resolve-WrikeRootFolder',

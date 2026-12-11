@@ -226,7 +226,8 @@ function Invoke-CsKitWrikeBatchCreate {
         [hashtable]$Gate,
         [int]$ThrottleLimit = 1,
         [int]$BatchSize = 100,
-        [int]$InFlight = 3
+        [int]$InFlight = 3,
+        [hashtable]$Pipeline
     )
     if ($Jobs.Count -eq 0) { return }
     $size = [Math]::Min(100, [Math]::Max(1, $BatchSize))
@@ -252,23 +253,29 @@ function Invoke-CsKitWrikeBatchCreate {
         foreach ($p in $pending) {
             $job = Wait-WrikeAsyncJob -JobId $p.JobId
             $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+            $batchOk = [System.Collections.Generic.List[object]]::new()
             foreach ($op in @($job.result.operations)) {
                 $cid = "$($op.clientId)"
                 if (-not $byKey.ContainsKey($cid) -or -not $seen.Add($cid)) { continue }
                 $src = $byKey[$cid]
                 if ($op.value -and $op.value.id) {
-                    $results.Add([pscustomobject]@{ Seq = $src.Index; Kind = $src.Kind; Key = $src.Key; Id = "$($op.value.id)"; Error = $null; Note = 'batch'; RelType = $null; Title = $src.Title })
+                    $okR = [pscustomobject]@{ Seq = $src.Index; Kind = $src.Kind; Key = $src.Key; Id = "$($op.value.id)"; Error = $null; Note = 'batch'; RelType = $null; Title = $src.Title }
+                    $results.Add($okR)
+                    $batchOk.Add($okR)
                 } else {
                     Write-CsKitVerboseMessage "Batch op $cid failed ($($op.errorCode) $($op.errorMessage)); retrying as single request."
                     $fallback.Add($src)
                 }
             }
             foreach ($x in $p.Chunk) { if (-not $seen.Contains("$($x.Key)")) { $fallback.Add($x) } }
+            if ($Pipeline -and $batchOk.Count -gt 0) { Add-CsKitPipelineResults -Pipeline $Pipeline -Results $batchOk.ToArray() }
         }
     }
     if ($fallback.Count -gt 0) {
         Write-CsKitWarn "$($fallback.Count) item(s) created through the single-request path after batch failure."
-        foreach ($r in @(Invoke-CsKitWrikeParallel -Jobs $fallback.ToArray() -Config $Config -Gate $Gate -ThrottleLimit $ThrottleLimit)) { $results.Add($r) }
+        $fbOk = [System.Collections.Generic.List[object]]::new()
+        foreach ($r in @(Invoke-CsKitWrikeParallel -Jobs $fallback.ToArray() -Config $Config -Gate $Gate -ThrottleLimit $ThrottleLimit)) { $results.Add($r); if ($r.Id) { $fbOk.Add($r) } }
+        if ($Pipeline -and $fbOk.Count -gt 0) { Add-CsKitPipelineResults -Pipeline $Pipeline -Results $fbOk.ToArray() }
     }
     return @($results) | Sort-Object -Property Seq -Stable
 }
@@ -279,13 +286,24 @@ function Invoke-CsKitWrikeCreate {
         [Parameter(Mandatory)]$Config,
         [hashtable]$Gate,
         [int]$ThrottleLimit = 1,
-        [int]$Batch = 0
+        [int]$Batch = 0,
+        [hashtable]$Pipeline
     )
     if ($Batch -gt 0) {
         $fly = if ($Config.limits -and $Config.limits.wrikeBatchInFlight) { [int]$Config.limits.wrikeBatchInFlight } else { 3 }
-        return Invoke-CsKitWrikeBatchCreate -Jobs $Jobs -Config $Config -Gate $Gate -ThrottleLimit $ThrottleLimit -BatchSize $Batch -InFlight $fly
+        return Invoke-CsKitWrikeBatchCreate -Jobs $Jobs -Config $Config -Gate $Gate -ThrottleLimit $ThrottleLimit -BatchSize $Batch -InFlight $fly -Pipeline $Pipeline
     }
     return Invoke-CsKitWrikeParallel -Jobs $Jobs -Config $Config -Gate $Gate -ThrottleLimit $ThrottleLimit
+}
+
+function Resolve-CsKitBatchSize {
+    param([int]$Batch = -1, $Config)
+    $b = $Batch
+    if ($b -lt 0) {
+        $b = 100
+        if ($Config -and $Config.limits -and $null -ne $Config.limits.wrikeBatchSize -and "$($Config.limits.wrikeBatchSize)" -ne '') { $b = [int]$Config.limits.wrikeBatchSize }
+    }
+    return [int][Math]::Min(100, [Math]::Max(0, $b))
 }
 
 function Invoke-CsKitSeed {
@@ -303,12 +321,13 @@ function Invoke-CsKitSeed {
         [hashtable]$Config,
         [string]$WorkDir,
         [string]$ResumeManifest,
-        [int]$Batch = 0
+        [int]$Batch = -1
     )
     # 1. Load dataset
     $datasetInfo = Find-CsKitDataset -DatasetId $Dataset -DatasetFile $DatasetFile
     $data = $datasetInfo.Data
     Test-CsKitJson -Object $data -Kind 'dataset' -FilePath $datasetInfo.Path
+    $Batch = Resolve-CsKitBatchSize -Batch $Batch -Config $Config
 
     # 2. Safety check
     Assert-WriteAllowed -Config $Config -Project $Project -NoPrompt:$NoPrompt -DryRun:$DryRun
@@ -453,7 +472,37 @@ function Invoke-CsKitSeed {
             $taskJobs.Add([pscustomobject]@{ Kind = 'task'; Index = $taskSeq; Key = $t.key; ParentId = $parentFolderId; Body = $body; ItemTypeId = $itemTypeId; Title = $title })
             $taskSeq++
         }
-        foreach ($r in @(Invoke-CsKitWrikeCreate -Jobs $taskJobs.ToArray() -Config $Config -Gate $wGate -ThrottleLimit $wConc -Batch $Batch)) {
+        $depPipeline = $null
+        if ($Batch -gt 0 -and $wConc -gt 1 -and $wGate -and $data.dependencies) {
+            $jobKeys = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+            foreach ($tj in $taskJobs) { [void]$jobKeys.Add("$($tj.Key)") }
+            $preDeps = [System.Collections.Generic.List[object]]::new()
+            $depSeq = 0
+            foreach ($d in $data.dependencies) {
+                $predKey = if ($d.predecessor) { $d.predecessor } else { $d.pred }
+                $succKey = if ($d.successor) { $d.successor } else { $d.succ }
+                $relType = if ($d.relationType) { $d.relationType } else { $d.type }
+                if (-not $relType) { $relType = 'FinishToStart' }
+                if ($jobKeys.Contains("$predKey") -and $jobKeys.Contains("$succKey")) {
+                    try {
+                        $preDeps.Add([pscustomobject]@{ Seq = $depSeq; PredKey = "$predKey"; SuccKey = "$succKey"; RelType = (ConvertTo-WrikeRelationType $relType) })
+                    } catch {
+                        $manifest.errors += "Dependency ${predKey}->${succKey}: $($_.Exception.Message)"
+                    }
+                }
+                $depSeq++
+            }
+            $depPipeline = New-CsKitDepPipeline -Groups @(Get-CsKitDependencyGroups -Dependencies $preDeps.ToArray())
+            Start-CsKitDepWorkers -Pipeline $depPipeline -Config $Config -Gate $wGate -Count $wConc
+            Write-CsKitInfo "Dependencies: $($preDeps.Count) in $($depPipeline.Groups.Count) group(s), started as their tasks are created ($wConc workers)."
+        }
+        try {
+            $taskResults = @(Invoke-CsKitWrikeCreate -Jobs $taskJobs.ToArray() -Config $Config -Gate $wGate -ThrottleLimit $wConc -Batch $Batch -Pipeline $depPipeline)
+        } catch {
+            if ($depPipeline) { $depPipeline.Queue.CompleteAdding() }
+            throw
+        }
+        foreach ($r in $taskResults) {
             if ($r.Id) {
                 $taskMap[$r.Key] = $r.Id
                 if ($manifest.keys.Contains($r.Key)) { $manifest.keys[$r.Key].wrikeId = $r.Id } else { $manifest.keys[$r.Key] = @{ wrikeId = $r.Id; p6ObjectId = $null } }
@@ -466,8 +515,24 @@ function Invoke-CsKitSeed {
         }
         Save-CsKitManifest -Manifest $manifest -Path $ctx.ManifestPath
 
+        # Seed Dependencies (pipeline: started during task creation)
+        if ($depPipeline) {
+            foreach ($r in @(Complete-CsKitDepPipeline -Pipeline $depPipeline)) {
+                $label = $r.Key -replace '->', ' -> '
+                if ($r.Id) {
+                    $counts.dependencies++
+                    if ($r.Note -eq '403-existing') {
+                        Write-CsKitWarn "Dependency $label returned 403 but already exists (an earlier retried attempt succeeded); counted as created."
+                    } else {
+                        Write-CsKitVerboseMessage "Created dependency $label ($($r.RelType))"
+                    }
+                } else {
+                    $manifest.errors += "Dependency $($r.Key): $($r.Error)"
+                }
+            }
+        }
         # Seed Dependencies (each connected group sequential in one worker; groups in parallel)
-        if ($data.dependencies) {
+        if ($data.dependencies -and -not $depPipeline) {
             $validDeps = [System.Collections.Generic.List[object]]::new()
             $depSeq = 0
             foreach ($d in $data.dependencies) {
