@@ -296,6 +296,7 @@ function Resolve-CsKitConfig {
         limits = [ordered]@{
             wrikeWritesPerSecond = $(if ($profData.limits.wrikeWritesPerSecond) { [int]$profData.limits.wrikeWritesPerSecond } else { 5 })
             wrikeConcurrency = $(if ($profData.limits.wrikeConcurrency) { [int]$profData.limits.wrikeConcurrency } else { 4 })
+            wrikeBatchInFlight = $(if ($profData.limits.wrikeBatchInFlight) { [int]$profData.limits.wrikeBatchInFlight } else { 3 })
         }
         protected = [bool]$profData.protected
     }

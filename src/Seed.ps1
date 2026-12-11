@@ -102,6 +102,90 @@ function Invoke-CsKitWrikeParallel {
     return @($all) | Where-Object { $null -ne $_ } | Sort-Object -Property Seq -Stable
 }
 
+function ConvertTo-CsKitBatchOperation {
+    param([Parameter(Mandatory)]$Job)
+    if ($Job.Kind -eq 'folder') {
+        return [ordered]@{ type = 'FolderCreate'; clientId = "$($Job.Key)"; input = [ordered]@{ folderId = $Job.ParentId; title = $Job.Title } }
+    }
+    $in = [ordered]@{ folderId = $Job.ParentId }
+    foreach ($k in $Job.Body.Keys) {
+        $v = $Job.Body[$k]
+        if ($k -in 'dates', 'customFields' -and $v -is [string]) { $v = ConvertFrom-Json -InputObject $v -AsHashtable }
+        $in[$k] = $v
+    }
+    if ($Job.ItemTypeId) { $in['customItemTypeId'] = $Job.ItemTypeId }
+    return [ordered]@{ type = 'TaskCreate'; clientId = "$($Job.Key)"; input = $in }
+}
+
+function Invoke-CsKitWrikeBatchCreate {
+    param(
+        [Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Jobs,
+        [Parameter(Mandatory)]$Config,
+        [hashtable]$Gate,
+        [int]$ThrottleLimit = 1,
+        [int]$BatchSize = 100,
+        [int]$InFlight = 3
+    )
+    if ($Jobs.Count -eq 0) { return }
+    $size = [Math]::Min(100, [Math]::Max(1, $BatchSize))
+    $fly = [Math]::Min(10, [Math]::Max(1, $InFlight))
+    $byKey = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::Ordinal)
+    foreach ($j in $Jobs) { $byKey["$($j.Key)"] = $j }
+    $results = [System.Collections.Generic.List[object]]::new()
+    $fallback = [System.Collections.Generic.List[object]]::new()
+    $chunks = [System.Collections.Generic.List[object]]::new()
+    for ($i = 0; $i -lt $Jobs.Count; $i += $size) { $chunks.Add(@($Jobs[$i..([Math]::Min($i + $size, $Jobs.Count) - 1)])) }
+    for ($c = 0; $c -lt $chunks.Count; $c += $fly) {
+        $pending = [System.Collections.Generic.List[object]]::new()
+        for ($k = $c; $k -lt [Math]::Min($c + $fly, $chunks.Count); $k++) {
+            $chunk = $chunks[$k]
+            try {
+                $jid = Submit-WrikeBatch -Operations @($chunk | ForEach-Object { ConvertTo-CsKitBatchOperation -Job $_ })
+                $pending.Add([pscustomobject]@{ JobId = $jid; Chunk = $chunk })
+            } catch {
+                Write-CsKitWarn "Batch submit failed ($($_.Exception.Message)); $($chunk.Count) item(s) fall back to single requests."
+                foreach ($x in $chunk) { $fallback.Add($x) }
+            }
+        }
+        foreach ($p in $pending) {
+            $job = Wait-WrikeAsyncJob -JobId $p.JobId
+            $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+            foreach ($op in @($job.result.operations)) {
+                $cid = "$($op.clientId)"
+                if (-not $byKey.ContainsKey($cid) -or -not $seen.Add($cid)) { continue }
+                $src = $byKey[$cid]
+                if ($op.value -and $op.value.id) {
+                    $results.Add([pscustomobject]@{ Seq = $src.Index; Kind = $src.Kind; Key = $src.Key; Id = "$($op.value.id)"; Error = $null; Note = 'batch'; RelType = $null; Title = $src.Title })
+                } else {
+                    Write-CsKitVerboseMessage "Batch op $cid failed ($($op.errorCode) $($op.errorMessage)); retrying as single request."
+                    $fallback.Add($src)
+                }
+            }
+            foreach ($x in $p.Chunk) { if (-not $seen.Contains("$($x.Key)")) { $fallback.Add($x) } }
+        }
+    }
+    if ($fallback.Count -gt 0) {
+        Write-CsKitWarn "$($fallback.Count) item(s) created through the single-request path after batch failure."
+        foreach ($r in @(Invoke-CsKitWrikeParallel -Jobs $fallback.ToArray() -Config $Config -Gate $Gate -ThrottleLimit $ThrottleLimit)) { $results.Add($r) }
+    }
+    return @($results) | Sort-Object -Property Seq -Stable
+}
+
+function Invoke-CsKitWrikeCreate {
+    param(
+        [Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Jobs,
+        [Parameter(Mandatory)]$Config,
+        [hashtable]$Gate,
+        [int]$ThrottleLimit = 1,
+        [int]$Batch = 0
+    )
+    if ($Batch -gt 0) {
+        $fly = if ($Config.limits -and $Config.limits.wrikeBatchInFlight) { [int]$Config.limits.wrikeBatchInFlight } else { 3 }
+        return Invoke-CsKitWrikeBatchCreate -Jobs $Jobs -Config $Config -Gate $Gate -ThrottleLimit $ThrottleLimit -BatchSize $Batch -InFlight $fly
+    }
+    return Invoke-CsKitWrikeParallel -Jobs $Jobs -Config $Config -Gate $Gate -ThrottleLimit $ThrottleLimit
+}
+
 function Invoke-CsKitSeed {
     param(
         [Parameter(Mandatory)][string]$Project,
@@ -116,7 +200,8 @@ function Invoke-CsKitSeed {
         [switch]$NoPrompt,
         [hashtable]$Config,
         [string]$WorkDir,
-        [string]$ResumeManifest
+        [string]$ResumeManifest,
+        [int]$Batch = 0
     )
     # 1. Load dataset
     $datasetInfo = Find-CsKitDataset -DatasetId $Dataset -DatasetFile $DatasetFile
@@ -171,7 +256,7 @@ function Invoke-CsKitSeed {
         } else {
             Initialize-WrikeClient -ApiBase $Config.wrike.api -Token $Config.wrike.token -WritesPerSecond $Config.limits.wrikeWritesPerSecond
         }
-        Write-CsKitInfo "Wrike seeding: concurrency $wConc."
+        Write-CsKitInfo "Wrike seeding: concurrency $wConc$(if ($Batch -gt 0) { ", batch $Batch" })."
 
         # Resolve Wrike root
         $rootId = Resolve-WrikeRootFolder -RootFolderId $RootFolderId -RootLink $RootLink
@@ -210,7 +295,7 @@ function Invoke-CsKitSeed {
                 $title = if ($f.title) { $f.title } else { $f.name }
                 $folderJobs.Add([pscustomobject]@{ Kind = 'folder'; Index = $folderIndex[$f.key]; Key = $f.key; ParentId = $parentId; Title = $title })
             }
-            foreach ($r in @(Invoke-CsKitWrikeParallel -Jobs $folderJobs.ToArray() -Config $Config -Gate $wGate -ThrottleLimit $wConc)) {
+            foreach ($r in @(Invoke-CsKitWrikeCreate -Jobs $folderJobs.ToArray() -Config $Config -Gate $wGate -ThrottleLimit $wConc -Batch $Batch)) {
                 if ($r.Id) {
                     $folderMap[$r.Key] = $r.Id
                     $manifest.keys[$r.Key] = @{ wrikeId = $r.Id; p6ObjectId = $null }
@@ -266,7 +351,7 @@ function Invoke-CsKitSeed {
             $taskJobs.Add([pscustomobject]@{ Kind = 'task'; Index = $taskSeq; Key = $t.key; ParentId = $parentFolderId; Body = $body; ItemTypeId = $itemTypeId; Title = $title })
             $taskSeq++
         }
-        foreach ($r in @(Invoke-CsKitWrikeParallel -Jobs $taskJobs.ToArray() -Config $Config -Gate $wGate -ThrottleLimit $wConc)) {
+        foreach ($r in @(Invoke-CsKitWrikeCreate -Jobs $taskJobs.ToArray() -Config $Config -Gate $wGate -ThrottleLimit $wConc -Batch $Batch)) {
             if ($r.Id) {
                 $taskMap[$r.Key] = $r.Id
                 if ($manifest.keys.Contains($r.Key)) { $manifest.keys[$r.Key].wrikeId = $r.Id } else { $manifest.keys[$r.Key] = @{ wrikeId = $r.Id; p6ObjectId = $null } }

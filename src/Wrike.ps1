@@ -228,6 +228,22 @@ function New-WrikeTaskItem {
     return $id
 }
 
+function Submit-WrikeBatch {
+    param([Parameter(Mandatory)][object[]]$Operations)
+    $r = Invoke-WrikeApi POST '/batch' @{ operations = (ConvertTo-Json -InputObject @($Operations) -Depth 8 -Compress) }
+    return "$($r.data[0].id)"
+}
+
+function Wait-WrikeAsyncJob {
+    param([Parameter(Mandatory)][string]$JobId, [int]$PollMs = 2000, [int]$TimeoutSec = 900)
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
+    do {
+        Start-Sleep -Milliseconds $PollMs
+        $j = (Invoke-WrikeApi GET "/async_job/$JobId" $null).data[0]
+    } while ($j.status -in 'InQueue', 'InProgress' -and $sw.Elapsed.TotalSeconds -lt $TimeoutSec)
+    return $j
+}
+
 function ConvertTo-WrikeRelationType {
     param([Parameter(Mandatory)][string]$Type)
     $k = ($Type -replace '[\s_-]', '').ToLowerInvariant()
