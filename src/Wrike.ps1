@@ -239,6 +239,7 @@ function Wait-WrikeAsyncJob {
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
     do {
         Start-Sleep -Milliseconds $PollMs
+        if ($script:WGate) { Wait-CsKitRateSlot -Gate $script:WGate }
         $j = (Invoke-WrikeApi GET "/async_job/$JobId" $null).data[0]
     } while ($j.status -in 'InQueue', 'InProgress' -and $sw.Elapsed.TotalSeconds -lt $TimeoutSec)
     return $j

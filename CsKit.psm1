@@ -59,7 +59,7 @@ custom item types, fields, and UDFs. Prints PASS/WARN/FAIL status.
             }
             'seed' {
                 $text = @"
-Usage: cskit seed --project <name> --direction wrike-to-p6|p6-to-wrike [--root-link <url> | --root-folder-id <id>] [--dataset <id>] [--dataset-file <file>] [--allow-existing] [--batch [n]]
+ Usage: cskit seed --project <name> --direction wrike-to-p6|p6-to-wrike [--root-link <url> | --root-folder-id <id>] [--dataset <id>] [--dataset-file <file>] [--allow-existing] [--batch [n]] [--no-batch]
 
 Seeds a test project with standard or custom datasets. Refuses non-empty targets unless --allow-existing.
 wrike-to-p6 requires --root-link (Wrike permalink) or --root-folder-id (Wrike folder ID).
@@ -67,7 +67,7 @@ wrike-to-p6 requires --root-link (Wrike permalink) or --root-folder-id (Wrike fo
             }
             'generate' {
                 $text = @"
-Usage: cskit generate --project <name> --direction ... [--root-link <url> | --root-folder-id <id>] --folders <n> --depth <n> --tasks <n> --deps <n> [--seed <int>] [--dep-cluster <n>] [--batch <n>] [--resume]
+ Usage: cskit generate --project <name> --direction ... [--root-link <url> | --root-folder-id <id>] --folders <n> --depth <n> --tasks <n> --deps <n> [--seed <int>] [--dep-cluster <n>] [--batch <n>] [--no-batch] [--resume]
 
 Directly generates and seeds a balanced, deterministic test hierarchy.
 wrike-to-p6 requires --root-link (Wrike permalink) or --root-folder-id (Wrike folder ID).
@@ -195,7 +195,7 @@ function Invoke-CsKit {
     $knownOptions = @(
         'json', 'verbose', 'log', 'dryrun', 'yes', 'noprompt', 'profile', 'credentials', 'section', 'workdir', 'help', 'h',
         'name', 'fromenv', 'file', 'out', 'project', 'direction', 'dataset', 'datasetfile', 'rootlink', 'rootfolderid',
-        'allowexisting', 'allowdeletes', 'allowoverlap', 'resume', 'batch', 'folders', 'depth', 'tasks', 'deps', 'seed',
+        'allowexisting', 'allowdeletes', 'allowoverlap', 'resume', 'batch', 'nobatch', 'folders', 'depth', 'tasks', 'deps', 'seed',
         'mix', 'depcluster', 'count', 'side', 'plan', 'candidates', 'fetch', 'manifest', 'force', 'change', 'id', 'list', 'pack', 'round',
         'space', 'allspaces', 'all'
     )
@@ -365,8 +365,9 @@ function Invoke-CsKit {
                 $dir = $params['direction']
                 if (-not $dir) { throw "Direction required (--direction wrike-to-p6 | p6-to-wrike)." }
                 $dataset = if ($params['dataset']) { $params['dataset'] } else { 'standard' }
-                $batchSize = 0
-                if ($params.ContainsKey('batch')) { $batchSize = if ($params['batch'] -is [bool]) { 100 } else { [Math]::Min(100, [Math]::Max(1, [int]$params['batch'])) } }
+                $batchSize = 100
+                if ($params.ContainsKey('nobatch')) { $batchSize = 0 }
+                elseif ($params.ContainsKey('batch')) { $batchSize = if ($params['batch'] -is [bool]) { 100 } else { [Math]::Min(100, [Math]::Max(1, [int]$params['batch'])) } }
                 $result = Invoke-CsKitSeed -Project $proj -Direction $dir -Dataset $dataset -DatasetFile $params['datasetfile'] -RootFolderId $params['rootfolderid'] -RootLink $params['rootlink'] -AllowExisting:$params['allowexisting'] -DryRun:$dryRun -NoPrompt:$noPrompt -Config $cfg -WorkDir $workDir -ResumeManifest $params['resume'] -Batch $batchSize
             }
 
@@ -404,8 +405,9 @@ function Invoke-CsKit {
                     }
                 }
 
-                $batchSize = 0
-                if ($params.ContainsKey('batch')) { $batchSize = if ($params['batch'] -is [bool]) { 100 } else { [Math]::Min(100, [Math]::Max(1, [int]$params['batch'])) } }
+                $batchSize = 100
+                if ($params.ContainsKey('nobatch')) { $batchSize = 0 }
+                elseif ($params.ContainsKey('batch')) { $batchSize = if ($params['batch'] -is [bool]) { 100 } else { [Math]::Min(100, [Math]::Max(1, [int]$params['batch'])) } }
                 $result = Invoke-CsKitSeed -Project $proj -Direction $dir -DatasetFile $dsPath -RootFolderId $params['rootfolderid'] -RootLink $params['rootlink'] -AllowExisting:$params['allowexisting'] -DryRun:$dryRun -NoPrompt:$noPrompt -Config $cfg -WorkDir $workDir -Batch $batchSize
             }
 

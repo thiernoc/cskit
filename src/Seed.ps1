@@ -102,6 +102,108 @@ function Invoke-CsKitWrikeParallel {
     return @($all) | Where-Object { $null -ne $_ } | Sort-Object -Property Seq -Stable
 }
 
+function New-CsKitDepPipeline {
+    param([Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Groups)
+    $ord = [System.StringComparer]::Ordinal
+    $p = @{
+        Groups      = $Groups
+        Need        = [int[]]::new($Groups.Count)
+        Dispatched  = [bool[]]::new($Groups.Count)
+        KeyToGroups = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[int]]]::new($ord)
+        TaskIds     = [System.Collections.Generic.Dictionary[string, string]]::new($ord)
+        Queue       = [System.Collections.Concurrent.BlockingCollection[object]]::new()
+        Out         = [System.Collections.Concurrent.ConcurrentQueue[object]]::new()
+        Workers     = [System.Collections.Generic.List[object]]::new()
+        Expected    = 0
+    }
+    for ($g = 0; $g -lt $Groups.Count; $g++) {
+        $keys = [System.Collections.Generic.HashSet[string]]::new($ord)
+        foreach ($d in $Groups[$g].Deps) { [void]$keys.Add("$($d.PredKey)"); [void]$keys.Add("$($d.SuccKey)"); $p.Expected++ }
+        $p.Need[$g] = $keys.Count
+        foreach ($k in $keys) {
+            if (-not $p.KeyToGroups.ContainsKey($k)) { $p.KeyToGroups[$k] = [System.Collections.Generic.List[int]]::new() }
+            $p.KeyToGroups[$k].Add($g)
+        }
+    }
+    return $p
+}
+
+function Send-CsKitPipelineGroup {
+    param([Parameter(Mandatory)][hashtable]$Pipeline, [Parameter(Mandatory)][int]$Index)
+    if ($Pipeline.Dispatched[$Index]) { return }
+    $Pipeline.Dispatched[$Index] = $true
+    $deps = [System.Collections.Generic.List[object]]::new()
+    foreach ($d in $Pipeline.Groups[$Index].Deps) {
+        $pk = "$($d.PredKey)"; $sk = "$($d.SuccKey)"
+        if ($Pipeline.TaskIds.ContainsKey($pk) -and $Pipeline.TaskIds.ContainsKey($sk)) {
+            $deps.Add([pscustomobject]@{ Seq = $d.Seq; PredKey = $pk; SuccKey = $sk; PredId = $Pipeline.TaskIds[$pk]; SuccId = $Pipeline.TaskIds[$sk]; RelType = $d.RelType })
+        } else {
+            $Pipeline.Expected--
+        }
+    }
+    if ($deps.Count -gt 0) { $Pipeline.Queue.Add([pscustomobject]@{ Kind = 'depgroup'; Index = $Index; Deps = $deps.ToArray() }) }
+}
+
+function Add-CsKitPipelineResults {
+    param([Parameter(Mandatory)][hashtable]$Pipeline, [Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Results)
+    foreach ($r in $Results) {
+        if ($r.Kind -ne 'task' -or -not $r.Id) { continue }
+        $k = "$($r.Key)"
+        if ($Pipeline.TaskIds.ContainsKey($k)) { continue }
+        $Pipeline.TaskIds[$k] = "$($r.Id)"
+        if (-not $Pipeline.KeyToGroups.ContainsKey($k)) { continue }
+        foreach ($g in $Pipeline.KeyToGroups[$k]) {
+            $Pipeline.Need[$g]--
+            if ($Pipeline.Need[$g] -le 0) { Send-CsKitPipelineGroup -Pipeline $Pipeline -Index $g }
+        }
+    }
+}
+
+function Start-CsKitDepWorkers {
+    param([Parameter(Mandatory)][hashtable]$Pipeline, [Parameter(Mandatory)]$Config, [Parameter(Mandatory)][hashtable]$Gate, [int]$Count = 4)
+    $psd1 = Join-Path (Get-Module CsKit).ModuleBase 'CsKit.psd1'
+    $wps = if ($Config.limits -and $Config.limits.wrikeWritesPerSecond) { [int]$Config.limits.wrikeWritesPerSecond } else { 5 }
+    $n = [Math]::Max(1, $Count)
+    for ($i = 0; $i -lt $n; $i++) {
+        $w = Start-ThreadJob -ThrottleLimit ($n + 1) -ArgumentList $psd1, $Config.wrike.api, $Config.wrike.token, $wps, $Gate, $Pipeline.Queue, $Pipeline.Out -ScriptBlock {
+            param($psd1, $api, $tok, $wps, $gate, $queue, $out)
+            Import-Module $psd1 -WarningAction SilentlyContinue
+            Initialize-WrikeClient -ApiBase $api -Token $tok -WritesPerSecond $wps -RateGate $gate
+            foreach ($job in $queue.GetConsumingEnumerable()) {
+                foreach ($r in @(Invoke-CsKitWrikeJob -Job $job)) { if ($null -ne $r) { $out.Enqueue($r) } }
+            }
+        }
+        $Pipeline.Workers.Add($w)
+    }
+}
+
+function Complete-CsKitDepPipeline {
+    param([Parameter(Mandatory)][hashtable]$Pipeline)
+    for ($g = 0; $g -lt $Pipeline.Groups.Count; $g++) {
+        if (-not $Pipeline.Dispatched[$g]) { Send-CsKitPipelineGroup -Pipeline $Pipeline -Index $g }
+    }
+    $Pipeline.Queue.CompleteAdding()
+    if ($Pipeline.Workers.Count -eq 0) {
+        foreach ($job in $Pipeline.Queue.GetConsumingEnumerable()) {
+            foreach ($r in @(Invoke-CsKitWrikeJob -Job $job)) { if ($null -ne $r) { $Pipeline.Out.Enqueue($r) } }
+        }
+    } else {
+        $null = $Pipeline.Workers | Wait-Job
+        foreach ($w in $Pipeline.Workers) {
+            if ($w.State -eq 'Failed') { Write-CsKitWarn "Dependency worker failed: $($w.ChildJobs[0].JobStateInfo.Reason.Message)" }
+            Receive-Job -Job $w -ErrorAction SilentlyContinue | Out-Null
+            Remove-Job -Job $w -Force
+        }
+    }
+    $results = [System.Collections.Generic.List[object]]::new()
+    $item = $null
+    while ($Pipeline.Out.TryDequeue([ref]$item)) { $results.Add($item) }
+    if ($results.Count -lt $Pipeline.Expected) {
+        Write-CsKitWarn "$($Pipeline.Expected - $results.Count) dependency(ies) were not processed (worker failure)."
+    }
+    return @($results) | Sort-Object -Property Seq -Stable
+}
+
 function ConvertTo-CsKitBatchOperation {
     param([Parameter(Mandatory)]$Job)
     if ($Job.Kind -eq 'folder') {
