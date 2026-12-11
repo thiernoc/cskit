@@ -7,16 +7,42 @@ $script:WHeaders = @{}
 $script:WDelay = 200
 $script:WItemTypeMode = 'param'
 $script:WItemTypeVerified = $false
+$script:WGate = $null
 
 function J($o) {
     ConvertTo-Json -InputObject $o -Compress -Depth 8
+}
+
+function New-CsKitRateGate {
+    param([double]$WritesPerSecond = 5)
+    $wps = if ($WritesPerSecond -gt 0) { $WritesPerSecond } else { 5 }
+    $gate = [hashtable]::Synchronized(@{})
+    $gate['IntervalTicks'] = [long]([TimeSpan]::TicksPerSecond / $wps)
+    $gate['Next'] = [long]0
+    return $gate
+}
+
+function Wait-CsKitRateSlot {
+    param([Parameter(Mandatory)][hashtable]$Gate)
+    $slot = [long]0
+    [System.Threading.Monitor]::Enter($Gate.SyncRoot)
+    try {
+        $now = [DateTime]::UtcNow.Ticks
+        $slot = [Math]::Max([long]$now, [long]$Gate['Next'])
+        $Gate['Next'] = $slot + [long]$Gate['IntervalTicks']
+    } finally {
+        [System.Threading.Monitor]::Exit($Gate.SyncRoot)
+    }
+    $waitMs = [int](($slot - [DateTime]::UtcNow.Ticks) / [TimeSpan]::TicksPerMillisecond)
+    if ($waitMs -gt 0) { Start-Sleep -Milliseconds $waitMs }
 }
 
 function Initialize-WrikeClient {
     param(
         [string]$ApiBase = 'https://www.wrike.com/api/v4',
         [Parameter(Mandatory)][string]$Token,
-        [int]$WritesPerSecond = 5
+        [int]$WritesPerSecond = 5,
+        [hashtable]$RateGate
     )
     if (-not $Token) {
         throw "Wrike token is required. Set via profile, credentials file or WRIKE_TOKEN environment variable."
@@ -25,7 +51,8 @@ function Initialize-WrikeClient {
     $script:WToken = $Token
     Register-CsKitSecret $Token
     $script:WHeaders = @{ Authorization = "Bearer $Token" }
-    $script:WDelay = if ($WritesPerSecond -gt 0) { [math]::Ceiling(1000 / $WritesPerSecond) } else { 200 }
+    $script:WGate = $RateGate
+    $script:WDelay = if ($RateGate) { 0 } elseif ($WritesPerSecond -gt 0) { [math]::Ceiling(1000 / $WritesPerSecond) } else { 200 }
 }
 
 function Invoke-WrikeApi {
@@ -34,6 +61,7 @@ function Invoke-WrikeApi {
         [Parameter(Mandatory)][string]$Path,
         [hashtable]$Body
     )
+    if ($script:WGate -and $Method -ne 'GET') { Wait-CsKitRateSlot -Gate $script:WGate }
     $uri = "$script:WApi$Path"
     $contentType = if ($Body) { 'application/x-www-form-urlencoded; charset=utf-8' } else { $null }
     return Invoke-CsKitRest -Method $Method -Uri $uri -Headers $script:WHeaders -Body $Body -ContentType $contentType -DelayMs $script:WDelay -MaxRetries 7 -Service 'Wrike'

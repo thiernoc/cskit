@@ -1,6 +1,107 @@
 # Seeding logic for Wrike and P6 test projects
 #Requires -Version 7.2
 
+function Get-CsKitUnionRoot {
+    param([Parameter(Mandatory)][hashtable]$Parent, [Parameter(Mandatory)][string]$Key)
+    $k = $Key
+    while ($Parent[$k] -ne $k) {
+        $Parent[$k] = $Parent[$Parent[$k]]
+        $k = $Parent[$k]
+    }
+    return $k
+}
+
+function Get-CsKitDependencyGroups {
+    param([Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Dependencies)
+    $parent = @{}
+    foreach ($d in $Dependencies) {
+        foreach ($k in @("$($d.PredKey)", "$($d.SuccKey)")) { if (-not $parent.ContainsKey($k)) { $parent[$k] = $k } }
+        $ra = Get-CsKitUnionRoot -Parent $parent -Key "$($d.PredKey)"
+        $rb = Get-CsKitUnionRoot -Parent $parent -Key "$($d.SuccKey)"
+        if ($ra -ne $rb) { $parent[$ra] = $rb }
+    }
+    $groups = [ordered]@{}
+    foreach ($d in $Dependencies) {
+        $root = Get-CsKitUnionRoot -Parent $parent -Key "$($d.PredKey)"
+        if (-not $groups.Contains($root)) { $groups[$root] = [System.Collections.Generic.List[object]]::new() }
+        $groups[$root].Add($d)
+    }
+    $out = [System.Collections.Generic.List[object]]::new()
+    foreach ($g in $groups.Values) { $out.Add([pscustomobject]@{ Count = $g.Count; Deps = $g.ToArray() }) }
+    return $out.ToArray()
+}
+
+function Invoke-CsKitWrikeJob {
+    param([Parameter(Mandatory)]$Job)
+    if ($Job.Kind -eq 'depgroup') {
+        foreach ($d in $Job.Deps) {
+            $r = [ordered]@{ Seq = $d.Seq; Kind = 'dep'; Key = "$($d.PredKey)->$($d.SuccKey)"; Id = $null; Error = $null; Note = $null; RelType = $d.RelType; Title = $null }
+            try {
+                Invoke-WrikeApi POST "/tasks/$($d.SuccId)/dependencies" @{ predecessorId = $d.PredId; relationType = $d.RelType } | Out-Null
+                $r.Id = 'ok'
+            } catch {
+                $ex = $_.Exception
+                if ($ex.Data['StatusCode'] -eq 403 -and (Find-WrikeDependency -PredecessorId $d.PredId -SuccessorId $d.SuccId)) {
+                    $r.Id = 'ok'
+                    $r.Note = '403-existing'
+                } else {
+                    $r.Error = $ex.Message
+                }
+            }
+            [pscustomobject]$r
+        }
+        return
+    }
+    $r = [ordered]@{ Seq = $Job.Index; Kind = $Job.Kind; Key = $Job.Key; Id = $null; Error = $null; Note = $null; RelType = $null; Title = $Job.Title }
+    try {
+        if ($Job.Kind -eq 'folder') {
+            $r.Id = (Invoke-WrikeApi POST "/folders/$($Job.ParentId)/folders" @{ title = $Job.Title }).data[0].id
+        } else {
+            $r.Id = New-WrikeTaskItem -FolderId $Job.ParentId -Body $Job.Body -ItemTypeId $Job.ItemTypeId
+        }
+    } catch {
+        $r.Error = $_.Exception.Message
+    }
+    [pscustomobject]$r
+}
+
+function Invoke-CsKitWrikeParallel {
+    param(
+        [Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Jobs,
+        [Parameter(Mandatory)]$Config,
+        [hashtable]$Gate,
+        [int]$ThrottleLimit = 1
+    )
+    if ($Jobs.Count -eq 0) { return }
+    $n = [Math]::Min([Math]::Max(1, $ThrottleLimit), $Jobs.Count)
+    if ($n -le 1) {
+        $all = foreach ($j in $Jobs) { Invoke-CsKitWrikeJob -Job $j }
+        return @($all) | Where-Object { $null -ne $_ } | Sort-Object -Property Seq -Stable
+    }
+    $wps = if ($Config.limits -and $Config.limits.wrikeWritesPerSecond) { [int]$Config.limits.wrikeWritesPerSecond } else { 5 }
+    if (-not $Gate) { $Gate = New-CsKitRateGate -WritesPerSecond $wps }
+    $buckets = [System.Collections.Generic.List[object]]::new()
+    $loads = [long[]]::new($n)
+    for ($b = 0; $b -lt $n; $b++) { $buckets.Add([System.Collections.Generic.List[object]]::new()) }
+    $weighted = $Jobs | Sort-Object -Property @{ Expression = { if ($_.Kind -eq 'depgroup') { @($_.Deps).Count } else { 1 } } } -Descending -Stable
+    foreach ($j in $weighted) {
+        $min = 0
+        for ($b = 1; $b -lt $n; $b++) { if ($loads[$b] -lt $loads[$min]) { $min = $b } }
+        $buckets[$min].Add($j)
+        $loads[$min] += $(if ($j.Kind -eq 'depgroup') { @($j.Deps).Count } else { 1 })
+    }
+    $psd1 = Join-Path (Get-Module CsKit).ModuleBase 'CsKit.psd1'
+    $api = $Config.wrike.api
+    $tok = $Config.wrike.token
+    $all = $buckets | ForEach-Object -ThrottleLimit $n -Parallel {
+        $bucket = $_
+        if (-not (Get-Module CsKit)) { Import-Module $using:psd1 -WarningAction SilentlyContinue }
+        Initialize-WrikeClient -ApiBase $using:api -Token $using:tok -WritesPerSecond $using:wps -RateGate $using:Gate
+        foreach ($j in $bucket) { Invoke-CsKitWrikeJob -Job $j }
+    }
+    return @($all) | Where-Object { $null -ne $_ } | Sort-Object -Property Seq -Stable
+}
+
 function Invoke-CsKitSeed {
     param(
         [Parameter(Mandatory)][string]$Project,
@@ -61,7 +162,16 @@ function Invoke-CsKitSeed {
 
     if ($Direction -eq 'wrike-to-p6') {
         # Initialize Wrike
-        Initialize-WrikeClient -ApiBase $Config.wrike.api -Token $Config.wrike.token -WritesPerSecond $Config.limits.wrikeWritesPerSecond
+        $wConc = 4
+        if ($Config.limits -and $null -ne $Config.limits.wrikeConcurrency -and "$($Config.limits.wrikeConcurrency)" -ne '') { $wConc = [Math]::Max(1, [int]$Config.limits.wrikeConcurrency) }
+        $wGate = $null
+        if ($wConc -gt 1) {
+            $wGate = New-CsKitRateGate -WritesPerSecond ([double]$(if ($Config.limits -and $Config.limits.wrikeWritesPerSecond) { $Config.limits.wrikeWritesPerSecond } else { 5 }))
+            Initialize-WrikeClient -ApiBase $Config.wrike.api -Token $Config.wrike.token -WritesPerSecond $Config.limits.wrikeWritesPerSecond -RateGate $wGate
+        } else {
+            Initialize-WrikeClient -ApiBase $Config.wrike.api -Token $Config.wrike.token -WritesPerSecond $Config.limits.wrikeWritesPerSecond
+        }
+        Write-CsKitInfo "Wrike seeding: concurrency $wConc."
 
         # Resolve Wrike root
         $rootId = Resolve-WrikeRootFolder -RootFolderId $RootFolderId -RootLink $RootLink
@@ -78,21 +188,38 @@ function Invoke-CsKitSeed {
         $itemTypeId = Get-WrikeItemTypeId -CustomItemTypeId ($Config.wrike.itemTypeIds | Select-Object -First 1) -CustomItemTypeTitle $Config.wrike.itemTypeTitle
         $manifest.itemTypeId = $itemTypeId
 
-        # Seed Folders
+        # Seed Folders (level by level: parents before children)
         $folderMap = @{}
+        $fByKey = @{}
+        $folderIndex = @{}
+        $fi = 0
+        foreach ($f in $data.folders) { $fByKey[$f.key] = $f; $folderIndex[$f.key] = $fi; $fi++ }
+        $levelOf = @{}
         foreach ($f in $data.folders) {
-            $parentId = if ($f.parent -and $folderMap.ContainsKey($f.parent)) { $folderMap[$f.parent] } else { $rootId }
-            $title = if ($f.title) { $f.title } else { $f.name }
-            try {
-                $created = Invoke-WrikeApi POST "/folders/$parentId/folders" @{ title = $title }
-                $fid = $created.data[0].id
-                $folderMap[$f.key] = $fid
-                $manifest.keys[$f.key] = @{ wrikeId = $fid; p6ObjectId = $null }
-                $counts.folders++
-                Write-CsKitVerboseMessage "Created folder $($f.key) '$title' -> $fid"
-            } catch {
-                $manifest.errors += "Folder $($f.key): $($_.Exception.Message)"
-                Write-CsKitWarn "Failed to create folder $($f.key): $($_.Exception.Message)"
+            $lvl = 1; $p = $f.parent; $guard = 0
+            while ($p -and $fByKey.ContainsKey($p) -and $guard -lt 1000) { $lvl++; $p = $fByKey[$p].parent; $guard++ }
+            $levelOf[$f.key] = $lvl
+        }
+        $maxLvl = 0
+        foreach ($v in $levelOf.Values) { if ($v -gt $maxLvl) { $maxLvl = $v } }
+        for ($lvl = 1; $lvl -le $maxLvl; $lvl++) {
+            $folderJobs = [System.Collections.Generic.List[object]]::new()
+            foreach ($f in $data.folders) {
+                if ($levelOf[$f.key] -ne $lvl) { continue }
+                $parentId = if ($f.parent -and $folderMap.ContainsKey($f.parent)) { $folderMap[$f.parent] } else { $rootId }
+                $title = if ($f.title) { $f.title } else { $f.name }
+                $folderJobs.Add([pscustomobject]@{ Kind = 'folder'; Index = $folderIndex[$f.key]; Key = $f.key; ParentId = $parentId; Title = $title })
+            }
+            foreach ($r in @(Invoke-CsKitWrikeParallel -Jobs $folderJobs.ToArray() -Config $Config -Gate $wGate -ThrottleLimit $wConc)) {
+                if ($r.Id) {
+                    $folderMap[$r.Key] = $r.Id
+                    $manifest.keys[$r.Key] = @{ wrikeId = $r.Id; p6ObjectId = $null }
+                    $counts.folders++
+                    Write-CsKitVerboseMessage "Created folder $($r.Key) '$($r.Title)' -> $($r.Id)"
+                } else {
+                    $manifest.errors += "Folder $($r.Key): $($r.Error)"
+                    Write-CsKitWarn "Failed to create folder $($r.Key): $($r.Error)"
+                }
             }
         }
         Save-CsKitManifest -Manifest $manifest -Path $ctx.ManifestPath
@@ -101,6 +228,8 @@ function Invoke-CsKitSeed {
         $taskMap = @{}
         $cfIds = $Config.wrike.fieldIds
         $stIds = $Config.wrike.statusIds
+        $taskJobs = [System.Collections.Generic.List[object]]::new()
+        $taskSeq = 0
 
         foreach ($t in $data.tasks) {
             if ($t.p6Only) { continue }
@@ -134,48 +263,56 @@ function Invoke-CsKitSeed {
                 $body['customFields'] = (J @($cfs))
             }
 
-            try {
-                $tid = New-WrikeTaskItem -FolderId $parentFolderId -Body $body -ItemTypeId $itemTypeId
-                $taskMap[$t.key] = $tid
-                if ($manifest.keys.Contains($t.key)) {
-                    $manifest.keys[$t.key].wrikeId = $tid
-                } else {
-                    $manifest.keys[$t.key] = @{ wrikeId = $tid; p6ObjectId = $null }
-                }
+            $taskJobs.Add([pscustomobject]@{ Kind = 'task'; Index = $taskSeq; Key = $t.key; ParentId = $parentFolderId; Body = $body; ItemTypeId = $itemTypeId; Title = $title })
+            $taskSeq++
+        }
+        foreach ($r in @(Invoke-CsKitWrikeParallel -Jobs $taskJobs.ToArray() -Config $Config -Gate $wGate -ThrottleLimit $wConc)) {
+            if ($r.Id) {
+                $taskMap[$r.Key] = $r.Id
+                if ($manifest.keys.Contains($r.Key)) { $manifest.keys[$r.Key].wrikeId = $r.Id } else { $manifest.keys[$r.Key] = @{ wrikeId = $r.Id; p6ObjectId = $null } }
                 $counts.tasks++
-                Write-CsKitVerboseMessage "Created task $($t.key) '$title' -> $tid"
-            } catch {
-                $manifest.errors += "Task $($t.key): $($_.Exception.Message)"
-                Write-CsKitWarn "Failed to create task $($t.key): $($_.Exception.Message)"
+                Write-CsKitVerboseMessage "Created task $($r.Key) '$($r.Title)' -> $($r.Id)"
+            } else {
+                $manifest.errors += "Task $($r.Key): $($r.Error)"
+                Write-CsKitWarn "Failed to create task $($r.Key): $($r.Error)"
             }
         }
         Save-CsKitManifest -Manifest $manifest -Path $ctx.ManifestPath
 
-        # Seed Dependencies
+        # Seed Dependencies (each connected group sequential in one worker; groups in parallel)
         if ($data.dependencies) {
+            $validDeps = [System.Collections.Generic.List[object]]::new()
+            $depSeq = 0
             foreach ($d in $data.dependencies) {
                 $predKey = if ($d.predecessor) { $d.predecessor } else { $d.pred }
                 $succKey = if ($d.successor) { $d.successor } else { $d.succ }
                 $relType = if ($d.relationType) { $d.relationType } else { $d.type }
                 if (-not $relType) { $relType = 'FinishToStart' }
-
                 if ($taskMap.ContainsKey($predKey) -and $taskMap.ContainsKey($succKey)) {
-                    $predId = $taskMap[$predKey]
-                    $sid = $taskMap[$succKey]
                     try {
-                        $relType = ConvertTo-WrikeRelationType $relType
-                        Invoke-WrikeApi POST "/tasks/$sid/dependencies" @{ predecessorId = $predId; relationType = $relType } | Out-Null
-                        $counts.dependencies++
-                        Write-CsKitVerboseMessage "Created dependency $predKey -> $succKey ($relType)"
+                        $wType = ConvertTo-WrikeRelationType $relType
+                        $validDeps.Add([pscustomobject]@{ Seq = $depSeq; PredKey = $predKey; SuccKey = $succKey; PredId = $taskMap[$predKey]; SuccId = $taskMap[$succKey]; RelType = $wType })
                     } catch {
-                        $depErr = $_.Exception
-                        if ($depErr.Data['StatusCode'] -eq 403 -and (Find-WrikeDependency -PredecessorId $predId -SuccessorId $sid)) {
-                            $counts.dependencies++
-                            Write-CsKitWarn "Dependency $predKey -> $succKey returned 403 but already exists (an earlier retried attempt succeeded); counted as created."
-                        } else {
-                            $manifest.errors += "Dependency ${predKey}->${succKey}: $($depErr.Message)"
-                        }
+                        $manifest.errors += "Dependency ${predKey}->${succKey}: $($_.Exception.Message)"
                     }
+                }
+                $depSeq++
+            }
+            $depGroups = @(Get-CsKitDependencyGroups -Dependencies $validDeps.ToArray())
+            $depJobs = [System.Collections.Generic.List[object]]::new()
+            for ($g = 0; $g -lt $depGroups.Count; $g++) { $depJobs.Add([pscustomobject]@{ Kind = 'depgroup'; Index = $g; Deps = $depGroups[$g].Deps }) }
+            Write-CsKitInfo "Dependencies: $($validDeps.Count) in $($depGroups.Count) independent group(s)."
+            foreach ($r in @(Invoke-CsKitWrikeParallel -Jobs $depJobs.ToArray() -Config $Config -Gate $wGate -ThrottleLimit $wConc)) {
+                $label = $r.Key -replace '->', ' -> '
+                if ($r.Id) {
+                    $counts.dependencies++
+                    if ($r.Note -eq '403-existing') {
+                        Write-CsKitWarn "Dependency $label returned 403 but already exists (an earlier retried attempt succeeded); counted as created."
+                    } else {
+                        Write-CsKitVerboseMessage "Created dependency $label ($($r.RelType))"
+                    }
+                } else {
+                    $manifest.errors += "Dependency $($r.Key): $($r.Error)"
                 }
             }
         }

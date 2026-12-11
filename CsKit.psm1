@@ -277,7 +277,7 @@ function Invoke-CsKit {
                     wrike = [ordered]@{ api = 'https://www.wrike.com/api/v4'; itemTypeTitle = ''; itemTypeIds = @(); fieldIds = [ordered]@{}; statusIds = [ordered]@{} }
                     p6 = [ordered]@{ api = ''; database = ''; epsId = ''; epsToSync = @(); udf = [ordered]@{}; entrepreneurUdfTypeId = ''; percentCompleteType = 'Physical'; authMode = 'authToken' }
                     app = [ordered]@{ url = 'https://localhost:7015' }
-                    limits = [ordered]@{ wrikeWritesPerSecond = 5 }
+                    limits = [ordered]@{ wrikeWritesPerSecond = 5; wrikeConcurrency = 4 }
                     protected = $false
                 }
                 $secretsData = [ordered]@{}

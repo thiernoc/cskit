@@ -38,7 +38,8 @@
     "url": "https://localhost:7015"
   },
   "limits": {
-    "wrikeWritesPerSecond": 5
+    "wrikeWritesPerSecond": 5,
+    "wrikeConcurrency": 4
   },
   "protected": false
 }
